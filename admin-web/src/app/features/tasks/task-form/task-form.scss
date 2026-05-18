@@ -1,0 +1,100 @@
+.last-updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-form-card {
+  padding: 0;
+  overflow: hidden;
+  max-width: 860px;
+}
+
+.task-hero {
+  height: 180px;
+  background: linear-gradient(135deg, #0d1b2a 0%, #1a2e44 40%, #2d1b00 100%);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-5);
+}
+
+.hero-badge {
+  font-size: 12px;
+}
+
+.form-body {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.serial-picker {
+  position: relative;
+
+  &.serial-picker-disabled input {
+    background-color: var(--color-neutral);
+    cursor: not-allowed;
+  }
+}
+
+.serial-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.serial-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-neutral);
+  }
+}
+
+.serial-number {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.serial-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.serial-empty {
+  padding: var(--space-4);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--color-border-light);
+}

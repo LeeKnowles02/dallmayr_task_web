@@ -1,0 +1,142 @@
+<div class="stats-grid">
+
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    </div>
+    <div class="stat-text">
+      <span class="stat-label">Total Technicians</span>
+      <span class="stat-value">{{ summary.totalTechnicians }}</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-gold">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+    </div>
+    <div class="stat-text">
+      <span class="stat-label">Active Tasks</span>
+      <span class="stat-value">{{ summary.openTasks }}</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon stat-icon-green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+        <polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+    </div>
+    <div class="stat-text">
+      <span class="stat-label">Completed Tasks</span>
+      <span class="stat-value">{{ summary.completedTasks }}</span>
+    </div>
+  </div>
+
+</div>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>Tasks</h1>
+    <p class="page-subtitle">Create and manage field service tasks for your technician team.</p>
+  </div>
+  <div class="page-header-actions">
+    <a routerLink="/tasks/new" class="btn btn-gold">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Assign New Task
+    </a>
+  </div>
+</div>
+
+<div class="data-table-wrapper">
+
+  <div class="filters-row">
+    <select class="form-control filter-select" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
+      <option value="">All Statuses</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ s | enumLabel }}</option>
+      }
+    </select>
+
+    <select class="form-control filter-select" [ngModel]="filterPriority()" (ngModelChange)="filterPriority.set($event)">
+      <option value="">All Priorities</option>
+      @for (p of priorities; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
+    </select>
+
+    @if (filterStatus() || filterPriority()) {
+      <button class="btn btn-outlined btn-sm" (click)="clearFilters()">Clear Filters</button>
+    }
+
+    <span class="filter-count text-muted text-sm ms-auto">{{ filteredTasks.length }} tasks</span>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Priority</th>
+        <th>Task</th>
+        <th>Customer</th>
+        <th>Technician</th>
+        <th>Status</th>
+        <th>Due Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (task of filteredTasks; track task.id) {
+        <tr>
+          <td>
+            <app-status-badge [value]="task.priority" variant="priority" />
+          </td>
+          <td>
+            <div class="task-cell">
+              <span class="font-semibold">{{ task.title }}</span>
+              <span class="text-muted text-sm">#TK-{{ task.id }}</span>
+            </div>
+          </td>
+          <td>{{ task.customer?.name ?? '—' }}</td>
+          <td>
+            @if (task.technician) {
+              <div class="flex items-center gap-2">
+                <app-avatar [name]="task.technician.fullName" size="xs" />
+                <span>{{ task.technician.fullName }}</span>
+              </div>
+            } @else {
+              <span class="text-muted">Unassigned</span>
+            }
+          </td>
+          <td>
+            <app-status-badge [value]="task.status" variant="status" />
+          </td>
+          <td class="text-sm">
+            @if (task.dueDate) {
+              {{ task.dueDate | date:'dd MMM yyyy' }}
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
+          <td>
+            <a [routerLink]="['/tasks', task.id]" class="details-link">Details</a>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="table-footer">
+    <span class="table-count">Showing {{ filteredTasks.length }} of {{ allTasks.length }} tasks</span>
+  </div>
+
+</div>

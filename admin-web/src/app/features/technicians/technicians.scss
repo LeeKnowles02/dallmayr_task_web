@@ -1,0 +1,11 @@
+.tech-stats {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+}
+
+.tech-info, .contact-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.text-center { text-align: center; }

@@ -1,0 +1,21 @@
+.mb-6 { margin-bottom: var(--space-6); }
+
+.filters-inline {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+
+  .form-group {
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .reset-btn {
+    flex-shrink: 0;
+    align-self: flex-end;
+    margin-bottom: 1px;
+  }
+}
+
+.text-gold { color: var(--color-secondary); }

@@ -1,0 +1,128 @@
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>Admin Profile &amp; Settings</h1>
+    <p class="page-subtitle">Manage your administrative account details and system preferences.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+
+    <div class="card profile-card">
+    <div class="profile-layout">
+      <div class="profile-avatar-wrapper">
+        <div class="profile-avatar">AV</div>
+        <button class="avatar-camera-btn" title="Change photo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </button>
+      </div>
+      <div class="profile-info">
+        <span class="badge-role">Senior Administrator</span>
+        <h2 class="profile-name">Alexander von Dallmayr</h2>
+        <p class="profile-email">alexander.v&#64;dallmayr-logistics.com</p>
+        <button class="btn btn-primary btn-sm mt-4">Edit Profile</button>
+      </div>
+    </div>
+  </div>
+
+    <div class="card security-card">
+    <div class="card-header">
+      <div class="flex items-center gap-3">
+        <div class="security-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <span class="card-title">Security Settings</span>
+      </div>
+    </div>
+
+    <div class="form-body">
+
+      <div class="form-group">
+        <label class="form-label">Current Password</label>
+        <div class="input-wrapper">
+          <input
+            class="form-control has-right-icon"
+            [type]="showCurrent() ? 'text' : 'password'"
+            [(ngModel)]="currentPassword"
+            placeholder="••••••••••••">
+          <button type="button" class="input-icon-right" (click)="showCurrent.update(v => !v)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              @if (showCurrent()) {
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              } @else {
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              }
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <div class="input-wrapper">
+            <input
+              class="form-control has-right-icon"
+              [type]="showNew() ? 'text' : 'password'"
+              [(ngModel)]="newPassword"
+              placeholder="New password">
+            <button type="button" class="input-icon-right" (click)="showNew.update(v => !v)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                @if (showNew()) {
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                } @else {
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                }
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <div class="input-wrapper">
+            <input
+              class="form-control has-right-icon"
+              [type]="showConfirm() ? 'text' : 'password'"
+              [(ngModel)]="confirmPassword"
+              placeholder="Confirm password">
+            <button type="button" class="input-icon-right" (click)="showConfirm.update(v => !v)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                @if (showConfirm()) {
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                } @else {
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                }
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="form-hint">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        Password must be 8+ characters.
+      </p>
+
+      <button class="btn btn-primary btn-full" (click)="updatePassword()">
+        Update Security Credentials
+      </button>
+
+    </div>
+  </div>
+
+</div>

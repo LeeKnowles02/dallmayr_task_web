@@ -1,0 +1,35 @@
+<aside class="sidebar">
+
+  <!-- Brand -->
+  <div class="sidebar-brand">
+    <div class="sidebar-logo">
+      <span class="logo-initials">D</span>
+    </div>
+    <div class="sidebar-brand-text">
+      <span class="brand-name">Dallmayr</span>
+      <span class="brand-sub">Admin Portal</span>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="sidebar-nav">
+    @for (item of navItems; track item.route) {
+      <a class="nav-item"
+         [routerLink]="item.route"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }">
+        <span class="nav-icon" [innerHTML]="icon(item.icon)"></span>
+        <span class="nav-label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <!-- Footer -->
+  <div class="sidebar-footer">
+    <a class="nav-item" href="#">
+      <span class="nav-icon" [innerHTML]="icon('help')"></span>
+      <span class="nav-label">Help Center</span>
+    </a>
+  </div>
+
+</aside>

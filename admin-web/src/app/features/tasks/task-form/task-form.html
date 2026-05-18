@@ -1,0 +1,137 @@
+<div class="page-header">
+  <div class="page-header-left">
+    <h1>Assign New Task</h1>
+    <p class="page-subtitle">Configure and dispatch technical service requests to your field team.</p>
+  </div>
+  <div class="page-header-actions">
+    <span class="text-muted text-sm last-updated">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+      </svg>
+      Last updated just now
+    </span>
+  </div>
+</div>
+
+<div class="card task-form-card">
+
+  <div class="task-hero">
+    <span class="badge badge-pending hero-badge">Drafting Task</span>
+  </div>
+
+  <div class="form-body">
+
+    <div class="form-group">
+      <label class="form-label">Task Title</label>
+      <input class="form-control" [(ngModel)]="title" name="title"
+             placeholder="e.g. Annual Maintenance - Dallmayr Grand Espresso">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-control" [(ngModel)]="description" name="description" rows="4"
+                placeholder="Detail the technical requirements and special instructions..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Task Type</label>
+        <select class="form-control" [ngModel]="taskType()" (ngModelChange)="setTaskType($event)" name="taskType">
+          @for (type of taskTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Machine Model</label>
+        <select class="form-control" [ngModel]="machineModel()" (ngModelChange)="selectModel($event)" name="machineModel">
+          <option value="">Select Model</option>
+          @for (model of uniqueModels; track model) {
+            <option [value]="model">{{ model }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Serial Number</label>
+      <div class="serial-picker" [class.serial-picker-disabled]="!machineModel()">
+        <input
+          class="form-control"
+          type="text"
+          placeholder="{{ machineModel() ? 'Search serial number...' : 'Select a model first' }}"
+          [value]="serialSearch()"
+          [disabled]="!machineModel()"
+          (input)="onSerialInput($any($event.target).value)"
+          (focus)="showSerialList.set(true)"
+          (blur)="closeSerialList()"
+          autocomplete="off">
+        @if (showSerialList() && serialsForModel.length > 0) {
+          <ul class="serial-dropdown">
+            @for (machine of serialsForModel; track machine.id) {
+              <li class="serial-option" (mousedown)="selectSerial(machine)">
+                <span class="serial-number">{{ machine.serialNumber }}</span>
+                <span class="serial-meta">{{ machine.customer?.name }} · {{ machine.location }}</span>
+              </li>
+            }
+          </ul>
+        }
+        @if (showSerialList() && machineModel() && serialsForModel.length === 0) {
+          <ul class="serial-dropdown">
+            <li class="serial-empty">No serials match your search.</li>
+          </ul>
+        }
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Technician</label>
+        <select class="form-control" [ngModel]="technicianId()" (ngModelChange)="setTechnicianId($event)" name="technicianId">
+          <option value="">Choose Specialist</option>
+          @for (tech of technicians; track tech.id) {
+            <option [value]="tech.id">{{ tech.fullName }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Customer</label>
+        <select class="form-control" [ngModel]="customerId()" (ngModelChange)="setCustomerId($event)" name="customerId">
+          <option value="">Select Account</option>
+          @for (customer of customers; track customer.id) {
+            <option [value]="customer.id">{{ customer.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <div class="priority-group">
+          @for (p of priorities; track p) {
+            <button type="button" class="priority-btn" [class.active]="priority() === p" (click)="setPriority(p)">
+              {{ p }}
+            </button>
+          }
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input class="form-control" type="date" [(ngModel)]="dueDate" name="dueDate">
+      </div>
+    </div>
+
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-ghost" (click)="saveDraft()">Save as Draft</button>
+    <button class="btn btn-gold" (click)="assignTask()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+      </svg>
+      Assign Task
+    </button>
+  </div>
+
+</div>

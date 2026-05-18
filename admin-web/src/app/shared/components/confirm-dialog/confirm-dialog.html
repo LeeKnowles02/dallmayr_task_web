@@ -1,0 +1,32 @@
+<div class="modal-overlay" (click)="cancelled.emit()">
+  <div class="modal confirm-modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h3 class="modal-title">{{ title }}</h3>
+      <button class="btn-icon-only" (click)="cancelled.emit()" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="confirm-icon" [class.danger]="isDanger">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M3 6h18M19 6l-1 14H6L5 6M8 6V4h8v2"/>
+        </svg>
+      </div>
+      <p class="confirm-message">{{ message }}</p>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outlined" (click)="cancelled.emit()">Cancel</button>
+      <button
+        [class]="isDanger ? 'btn btn-danger' : 'btn btn-primary'"
+        (click)="confirmed.emit()">
+        {{ confirmLabel }}
+      </button>
+    </div>
+
+  </div>
+</div>
