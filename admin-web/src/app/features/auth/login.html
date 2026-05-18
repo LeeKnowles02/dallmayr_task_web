@@ -71,8 +71,12 @@
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary btn-full login-btn">
-        Login
+      @if (errorMessage()) {
+        <div class="login-error">{{ errorMessage() }}</div>
+      }
+
+      <button type="submit" class="btn btn-primary btn-full login-btn" [disabled]="isLoading()">
+        {{ isLoading() ? 'Signing in...' : 'Login' }}
       </button>
 
       <p class="login-note">Internal Enterprise Access Only</p>
