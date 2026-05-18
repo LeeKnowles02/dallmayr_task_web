@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { MOCK_CUSTOMERS } from '../../shared/models/mock-data';
+import { CustomersApiService } from '../../core/api/customers-api.service';
 import { Customer } from '../../shared/models/models';
 
 type ModalMode = 'add' | 'edit';
@@ -15,16 +15,31 @@ type ModalMode = 'add' | 'edit';
   styleUrl: './customers.scss',
 })
 export class Customers {
+  private readonly api   = inject(CustomersApiService);
   private readonly toast = inject(ToastService);
 
-  readonly customers  = signal<Customer[]>([...MOCK_CUSTOMERS]);
-  readonly showModal  = signal(false);
+  readonly customers   = signal<Customer[]>([]);
+  readonly loading     = signal(true);
+  readonly saving      = signal(false);
+  readonly showModal   = signal(false);
   readonly showConfirm = signal(false);
-  readonly modalMode  = signal<ModalMode>('add');
-  readonly selectedId = signal<number | null>(null);
-  readonly openMenuId = signal<number | null>(null);
+  readonly modalMode   = signal<ModalMode>('add');
+  readonly selectedId  = signal<number | null>(null);
+  readonly openMenuId  = signal<number | null>(null);
 
   formData: Partial<Customer> = {};
+
+  constructor() {
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.api.getAll().subscribe({
+      next: res => { this.customers.set(res.data); this.loading.set(false); },
+      error: ()  => { this.toast.error('Failed to load customers.'); this.loading.set(false); },
+    });
+  }
 
   openAdd(): void {
     this.formData = {};
@@ -47,32 +62,46 @@ export class Customers {
   }
 
   saveCustomer(): void {
+    this.saving.set(true);
+
     if (this.modalMode() === 'add') {
-      const newCustomer: Customer = {
-        ...(this.formData as Customer),
-        id: Date.now(),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      this.customers.update(list => [newCustomer, ...list]);
-      this.toast.success('Customer added successfully.');
+      this.api.create(this.formData).subscribe({
+        next: customer => {
+          this.customers.update(list => [customer, ...list]);
+          this.toast.success('Customer added successfully.');
+          this.showModal.set(false);
+          this.saving.set(false);
+        },
+        error: () => {
+          this.toast.error('Failed to add customer.');
+          this.saving.set(false);
+        },
+      });
     } else {
-      this.customers.update(list =>
-        list.map(c =>
-          c.id === this.selectedId()
-            ? { ...c, ...this.formData, updatedAt: new Date().toISOString() }
-            : c
-        )
-      );
-      this.toast.success('Customer updated successfully.');
+      this.api.update(this.selectedId()!, this.formData).subscribe({
+        next: updated => {
+          this.customers.update(list => list.map(c => c.id === updated.id ? updated : c));
+          this.toast.success('Customer updated successfully.');
+          this.showModal.set(false);
+          this.saving.set(false);
+        },
+        error: () => {
+          this.toast.error('Failed to update customer.');
+          this.saving.set(false);
+        },
+      });
     }
-    this.showModal.set(false);
   }
 
   confirmDelete(): void {
-    this.customers.update(list => list.filter(c => c.id !== this.selectedId()));
-    this.toast.success('Customer deleted.');
-    this.showConfirm.set(false);
+    this.api.delete(this.selectedId()!).subscribe({
+      next: () => {
+        this.customers.update(list => list.filter(c => c.id !== this.selectedId()));
+        this.toast.success('Customer deleted.');
+        this.showConfirm.set(false);
+      },
+      error: () => this.toast.error('Failed to delete customer.'),
+    });
   }
 
   toggleMenu(id: number): void {

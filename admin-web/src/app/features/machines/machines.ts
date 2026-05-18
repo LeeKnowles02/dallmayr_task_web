@@ -2,7 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { MOCK_MACHINES, MOCK_CUSTOMERS } from '../../shared/models/mock-data';
+import { MachinesApiService } from '../../core/api/machines-api.service';
+import { CustomersApiService } from '../../core/api/customers-api.service';
 import { Machine, Customer } from '../../shared/models/models';
 
 type ModalMode = 'add' | 'edit';
@@ -14,16 +15,20 @@ type ModalMode = 'add' | 'edit';
   styleUrl: './machines.scss',
 })
 export class Machines {
-  private readonly toast = inject(ToastService);
+  private readonly toast       = inject(ToastService);
+  private readonly machinesApi = inject(MachinesApiService);
+  private readonly customersApi = inject(CustomersApiService);
 
-  readonly machines     = signal<Machine[]>([...MOCK_MACHINES]);
-  readonly showModal    = signal(false);
-  readonly showConfirm  = signal(false);
-  readonly modalMode    = signal<ModalMode>('add');
-  readonly selectedId   = signal<number | null>(null);
-  readonly openMenuId   = signal<number | null>(null);
+  readonly machines    = signal<Machine[]>([]);
+  readonly customers   = signal<Customer[]>([]);
+  readonly loading     = signal(true);
+  readonly saving      = signal(false);
+  readonly showModal   = signal(false);
+  readonly showConfirm = signal(false);
+  readonly modalMode   = signal<ModalMode>('add');
+  readonly selectedId  = signal<number | null>(null);
+  readonly openMenuId  = signal<number | null>(null);
 
-  readonly customers: Customer[] = MOCK_CUSTOMERS;
   readonly machineTypes = [
     'Espresso Machine', 'Bean-to-Cup', 'Filter Coffee Unit',
     'Office Coffee System', 'Vending Machine',
@@ -31,8 +36,30 @@ export class Machines {
 
   formData: Partial<Machine> = {};
 
+  constructor() {
+    this.loadAll();
+    this.customersApi.getAll(1, 100).subscribe({
+      next: res => this.customers.set(res.data),
+      error: () => this.toast.error('Failed to load customer list.'),
+    });
+  }
+
   get activeMachineCount(): number {
     return this.machines().filter(m => m.isActive).length;
+  }
+
+  private loadAll(): void {
+    this.loading.set(true);
+    this.machinesApi.getAll(1, 100).subscribe({
+      next: res => {
+        this.machines.set(res.data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.toast.error('Failed to load machines.');
+        this.loading.set(false);
+      },
+    });
   }
 
   openAdd(): void {
@@ -56,35 +83,64 @@ export class Machines {
   }
 
   saveMachine(): void {
-    const customer = this.customers.find(c => c.id === Number(this.formData.customerId));
+    const { machineName, serialNumber, machineType } = this.formData;
+    if (!machineName?.trim() || !serialNumber?.trim() || !machineType?.trim()) {
+      this.toast.error('Name, serial number, and type are required.');
+      return;
+    }
+
+    const payload: Partial<Machine> = {
+      machineName:  machineName.trim(),
+      serialNumber: serialNumber.trim(),
+      machineType:  machineType.trim(),
+      customerId:   this.formData.customerId ? Number(this.formData.customerId) : undefined,
+      location:     this.formData.location?.trim() || undefined,
+      isActive:     this.formData.isActive ?? true,
+    };
+
+    this.saving.set(true);
 
     if (this.modalMode() === 'add') {
-      const newMachine: Machine = {
-        ...(this.formData as Machine),
-        id: Date.now(),
-        customer,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      this.machines.update(list => [newMachine, ...list]);
-      this.toast.success('Machine added successfully.');
+      this.machinesApi.create(payload).subscribe({
+        next: () => {
+          this.toast.success('Machine added successfully.');
+          this.showModal.set(false);
+          this.loadAll();
+        },
+        error: () => {
+          this.toast.error('Failed to add machine.');
+          this.saving.set(false);
+        },
+        complete: () => this.saving.set(false),
+      });
     } else {
-      this.machines.update(list =>
-        list.map(m =>
-          m.id === this.selectedId()
-            ? { ...m, ...this.formData, customer, updatedAt: new Date().toISOString() }
-            : m
-        )
-      );
-      this.toast.success('Machine updated successfully.');
+      this.machinesApi.update(this.selectedId()!, payload).subscribe({
+        next: () => {
+          this.toast.success('Machine updated successfully.');
+          this.showModal.set(false);
+          this.loadAll();
+        },
+        error: () => {
+          this.toast.error('Failed to update machine.');
+          this.saving.set(false);
+        },
+        complete: () => this.saving.set(false),
+      });
     }
-    this.showModal.set(false);
   }
 
   confirmDelete(): void {
-    this.machines.update(list => list.filter(m => m.id !== this.selectedId()));
-    this.toast.success('Machine deleted.');
-    this.showConfirm.set(false);
+    this.machinesApi.delete(this.selectedId()!).subscribe({
+      next: () => {
+        this.toast.success('Machine deleted.');
+        this.showConfirm.set(false);
+        this.loadAll();
+      },
+      error: () => {
+        this.toast.error('Failed to delete machine.');
+        this.showConfirm.set(false);
+      },
+    });
   }
 
   toggleMenu(id: number): void {

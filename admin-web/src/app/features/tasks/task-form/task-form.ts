@@ -2,8 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../../shared/components/toast/toast.service';
-import { MOCK_CUSTOMERS, MOCK_TECHNICIANS, MOCK_MACHINES } from '../../../shared/models/mock-data';
-import { Machine, TaskPriority, TaskType } from '../../../shared/models/models';
+import { CustomersApiService } from '../../../core/api/customers-api.service';
+import { TechniciansApiService } from '../../../core/api/technicians-api.service';
+import { MachinesApiService } from '../../../core/api/machines-api.service';
+import { TasksApiService } from '../../../core/api/tasks-api.service';
+import { Customer, Machine, Technician, TaskPriority, TaskType } from '../../../shared/models/models';
 
 @Component({
   selector: 'app-task-form',
@@ -12,12 +15,18 @@ import { Machine, TaskPriority, TaskType } from '../../../shared/models/models';
   styleUrl: './task-form.scss',
 })
 export class TaskForm {
-  private readonly router = inject(Router);
-  private readonly toast  = inject(ToastService);
+  private readonly router       = inject(Router);
+  private readonly toast        = inject(ToastService);
+  private readonly customersApi = inject(CustomersApiService);
+  private readonly techsApi     = inject(TechniciansApiService);
+  private readonly machinesApi  = inject(MachinesApiService);
+  private readonly tasksApi     = inject(TasksApiService);
 
-  readonly customers   = MOCK_CUSTOMERS;
-  readonly technicians = MOCK_TECHNICIANS;
-  readonly machines    = MOCK_MACHINES;
+  readonly customers   = signal<Customer[]>([]);
+  readonly technicians = signal<Technician[]>([]);
+  readonly machines    = signal<Machine[]>([]);
+  readonly loading     = signal(true);
+  readonly saving      = signal(false);
 
   readonly taskTypes:  TaskType[]     = ['Installation', 'Refurbishment', 'Maintenance', 'Repair', 'Collection'];
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
@@ -36,23 +45,39 @@ export class TaskForm {
   readonly showSerialList  = signal(false);
   readonly selectedMachine = signal<Machine | null>(null);
 
+  constructor() {
+    Promise.all([
+      this.customersApi.getAll().toPromise(),
+      this.techsApi.getAll().toPromise(),
+      this.machinesApi.getAll().toPromise(),
+    ]).then(([c, t, m]) => {
+      this.customers.set(c?.data ?? []);
+      this.technicians.set(t?.data ?? []);
+      this.machines.set(m?.data ?? []);
+      this.loading.set(false);
+    }).catch(() => {
+      this.toast.error('Failed to load form data.');
+      this.loading.set(false);
+    });
+  }
+
   get uniqueModels(): string[] {
-    return [...new Set(this.machines.map(m => m.machineName))].sort();
+    return [...new Set(this.machines().map(m => m.machineName))].sort();
   }
 
   get serialsForModel(): Machine[] {
     const model  = this.machineModel();
     const search = this.serialSearch().toLowerCase();
     if (!model) return [];
-    return this.machines.filter(m =>
+    return this.machines().filter(m =>
       m.machineName === model &&
       (!search || m.serialNumber.toLowerCase().includes(search))
     );
   }
 
-  setTechnicianId(value: string): void  { this.technicianId.set(value ? +value : null); }
-  setCustomerId(value: string): void    { this.customerId.set(value ? +value : null); }
-  setTaskType(value: string): void      { this.taskType.set(value as TaskType); }
+  setTechnicianId(value: string): void   { this.technicianId.set(value ? +value : null); }
+  setCustomerId(value: string): void     { this.customerId.set(value ? +value : null); }
+  setTaskType(value: string): void       { this.taskType.set(value as TaskType); }
   setPriority(value: TaskPriority): void { this.priority.set(value); }
 
   selectModel(model: string): void {
@@ -82,11 +107,42 @@ export class TaskForm {
   }
 
   assignTask(): void {
-    this.toast.success('Task assigned successfully.');
-    this.router.navigate(['/dashboard']);
+    if (!this.title.trim()) {
+      this.toast.error('Task title is required.');
+      return;
+    }
+    this.submit('Assigned');
   }
 
   saveDraft(): void {
-    this.toast.info('Task saved as draft.');
+    if (!this.title.trim()) {
+      this.toast.error('Task title is required.');
+      return;
+    }
+    this.submit('Pending');
+  }
+
+  private submit(status: 'Assigned' | 'Pending'): void {
+    this.saving.set(true);
+    this.tasksApi.create({
+      title:       this.title.trim(),
+      description: this.description.trim() || undefined,
+      taskType:    this.taskType(),
+      priority:    this.priority(),
+      status,
+      technicianId: this.technicianId() ?? undefined,
+      customerId:   this.customerId()   ?? undefined,
+      machineId:    this.machineId()    ?? undefined,
+      dueDate:      this.dueDate ? new Date(this.dueDate).toISOString() : undefined,
+    }).subscribe({
+      next: () => {
+        this.toast.success(status === 'Assigned' ? 'Task assigned successfully.' : 'Task saved as draft.');
+        this.router.navigate(['/dashboard']);
+      },
+      error: () => {
+        this.toast.error('Failed to save task.');
+        this.saving.set(false);
+      },
+    });
   }
 }

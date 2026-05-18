@@ -230,6 +230,14 @@
 }
 
 // Table footer — pagination
+.table-loading,
+.table-empty {
+  padding: var(--space-10);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
 .table-footer {
   display: flex;
   align-items: center;

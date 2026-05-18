@@ -99,3 +99,47 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-4);
 }
+
+.profile-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+.logout-card {
+  grid-column: 1 / -1;
+  border: 1px solid var(--color-danger-border, #fca5a5);
+  background-color: var(--color-danger-bg, #fff5f5);
+}
+
+.logout-layout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.logout-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.logout-desc {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.btn-danger {
+  background-color: var(--color-danger, #dc2626);
+  color: #fff;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+
+  &:hover { background-color: #b91c1c; }
+}

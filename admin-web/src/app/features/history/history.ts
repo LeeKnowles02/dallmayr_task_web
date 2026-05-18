@@ -1,21 +1,31 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
-import { MOCK_TASKS } from '../../shared/models/mock-data';
+import { TasksApiService } from '../../core/api/tasks-api.service';
+import { ToastService } from '../../shared/components/toast/toast.service';
 import { TaskItem, TaskStatus } from '../../shared/models/models';
+
+const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-history',
-  imports: [FormsModule, DatePipe, Avatar, StatusBadge],
+  imports: [FormsModule, DatePipe, RouterLink, Avatar, StatusBadge],
   templateUrl: './history.html',
   styleUrl: './history.scss',
 })
 export class History {
-  private readonly source: TaskItem[] = MOCK_TASKS.filter(
-    t => t.status === 'Completed' || t.status === 'Cancelled'
-  );
+  private readonly tasksApi = inject(TasksApiService);
+  private readonly toast    = inject(ToastService);
+
+  readonly tasks       = signal<TaskItem[]>([]);
+  readonly total       = signal(0);
+  readonly loading     = signal(true);
+  readonly currentPage = signal(1);
+  readonly totalPages  = signal(1);
 
   readonly searchText     = signal('');
   readonly filterStatus   = signal<TaskStatus | ''>('');
@@ -24,16 +34,26 @@ export class History {
 
   readonly statuses: TaskStatus[] = ['Completed', 'Cancelled'];
 
-  get filteredTasks(): TaskItem[] {
-    const search = this.searchText().toLowerCase();
-    return this.source.filter(t => {
-      const matchSearch = !search
-        || t.title.toLowerCase().includes(search)
-        || t.technician?.fullName.toLowerCase().includes(search)
-        || t.customer?.name.toLowerCase().includes(search);
-      const matchStatus = !this.filterStatus() || t.status === this.filterStatus();
-      return matchSearch && matchStatus;
+  get pageNumbers(): number[] {
+    return Array.from({ length: this.totalPages() }, (_, i) => i + 1);
+  }
+
+  constructor() {
+    effect(() => {
+      // Any filter change resets to page 1
+      this.searchText();
+      this.filterStatus();
+      this.filterDateFrom();
+      this.filterDateTo();
+      this.currentPage.set(1);
+      this.fetchHistory();
     });
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages()) return;
+    this.currentPage.set(page);
+    this.fetchHistory();
   }
 
   resetFilters(): void {
@@ -43,9 +63,79 @@ export class History {
     this.filterDateTo.set('');
   }
 
-  exportCsv(): void { /* wired in Stage B */ }
+  exportCsv(): void {
+    const rows = this.tasks();
+    if (!rows.length) return;
+
+    const headers = ['Task ID', 'Title', 'Technician', 'Customer', 'Location', 'Status', 'Completion Date'];
+    const lines = rows.map(t => [
+      `#TK-${t.id}`,
+      `"${t.title.replace(/"/g, '""')}"`,
+      t.technician?.fullName ?? '',
+      t.customer?.name ?? '',
+      t.customer?.location ?? '',
+      t.status,
+      t.completedAt ?? t.updatedAt,
+    ].join(','));
+
+    const csv = [headers.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `task-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   printLog(): void {
     window.print();
+  }
+
+  private fetchHistory(): void {
+    this.loading.set(true);
+
+    const status   = this.filterStatus();
+    const search   = this.searchText().trim() || undefined;
+    const dateFrom = this.filterDateFrom() || undefined;
+    const dateTo   = this.filterDateTo()   || undefined;
+    const page     = this.currentPage();
+
+    if (status) {
+      this.tasksApi.getAll({ status, search, dateFrom, dateTo, page, limit: PAGE_SIZE })
+        .subscribe({
+          next: res => {
+            this.tasks.set(res.data);
+            this.total.set(res.total);
+            this.totalPages.set(res.totalPages);
+            this.loading.set(false);
+          },
+          error: () => {
+            this.toast.error('Failed to load history.');
+            this.loading.set(false);
+          },
+        });
+    } else {
+      forkJoin({
+        completed: this.tasksApi.getAll({ status: 'Completed', search, dateFrom, dateTo, page: 1, limit: 100 }),
+        cancelled: this.tasksApi.getAll({ status: 'Cancelled', search, dateFrom, dateTo, page: 1, limit: 100 }),
+      }).subscribe({
+        next: ({ completed, cancelled }) => {
+          const merged = [...completed.data, ...cancelled.data]
+            .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+          const totalCount = completed.total + cancelled.total;
+          this.total.set(totalCount);
+          this.totalPages.set(Math.ceil(merged.length / PAGE_SIZE));
+          // Client-side page slice
+          const start = (page - 1) * PAGE_SIZE;
+          this.tasks.set(merged.slice(start, start + PAGE_SIZE));
+          this.loading.set(false);
+        },
+        error: () => {
+          this.toast.error('Failed to load history.');
+          this.loading.set(false);
+        },
+      });
+    }
   }
 }

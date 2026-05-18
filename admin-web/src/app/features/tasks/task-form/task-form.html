@@ -19,7 +19,10 @@
     <span class="badge badge-pending hero-badge">Drafting Task</span>
   </div>
 
-  <div class="form-body">
+  @if (loading()) {
+    <div class="table-loading" style="padding: var(--space-8)">Loading form data...</div>
+  }
+  <div class="form-body" [class.form-body-hidden]="loading()">
 
     <div class="form-group">
       <label class="form-label">Task Title</label>
@@ -89,7 +92,7 @@
         <label class="form-label">Technician</label>
         <select class="form-control" [ngModel]="technicianId()" (ngModelChange)="setTechnicianId($event)" name="technicianId">
           <option value="">Choose Specialist</option>
-          @for (tech of technicians; track tech.id) {
+          @for (tech of technicians(); track tech.id) {
             <option [value]="tech.id">{{ tech.fullName }}</option>
           }
         </select>
@@ -98,7 +101,7 @@
         <label class="form-label">Customer</label>
         <select class="form-control" [ngModel]="customerId()" (ngModelChange)="setCustomerId($event)" name="customerId">
           <option value="">Select Account</option>
-          @for (customer of customers; track customer.id) {
+          @for (customer of customers(); track customer.id) {
             <option [value]="customer.id">{{ customer.name }}</option>
           }
         </select>
@@ -125,12 +128,14 @@
   </div>
 
   <div class="form-actions">
-    <button class="btn btn-ghost" (click)="saveDraft()">Save as Draft</button>
-    <button class="btn btn-gold" (click)="assignTask()">
+    <button class="btn btn-ghost" (click)="saveDraft()" [disabled]="saving()">
+      {{ saving() ? 'Saving...' : 'Save as Draft' }}
+    </button>
+    <button class="btn btn-gold" (click)="assignTask()" [disabled]="saving()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
         <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
       </svg>
-      Assign Task
+      {{ saving() ? 'Assigning...' : 'Assign Task' }}
     </button>
   </div>
 

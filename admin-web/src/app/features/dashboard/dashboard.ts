@@ -1,11 +1,12 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal, effect } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { EnumLabelPipe } from '../../shared/pipes/enum-label.pipe';
-import { MOCK_DASHBOARD, MOCK_TASKS } from '../../shared/models/mock-data';
+import { DashboardApiService } from '../../core/api/dashboard-api.service';
+import { TasksApiService } from '../../core/api/tasks-api.service';
 import { DashboardSummary, TaskItem, TaskStatus, TaskPriority } from '../../shared/models/models';
 
 @Component({
@@ -15,8 +16,13 @@ import { DashboardSummary, TaskItem, TaskStatus, TaskPriority } from '../../shar
   styleUrl: './dashboard.scss',
 })
 export class Dashboard {
-  readonly summary:    DashboardSummary = MOCK_DASHBOARD;
-  readonly allTasks:   TaskItem[]       = MOCK_TASKS;
+  private readonly dashboardApi = inject(DashboardApiService);
+  private readonly tasksApi     = inject(TasksApiService);
+
+  readonly summary  = signal<DashboardSummary | null>(null);
+  readonly tasks    = signal<TaskItem[]>([]);
+  readonly total    = signal(0);
+  readonly loading  = signal(true);
 
   readonly filterStatus   = signal<TaskStatus | ''>('');
   readonly filterPriority = signal<TaskPriority | ''>('');
@@ -24,11 +30,21 @@ export class Dashboard {
   readonly statuses:   TaskStatus[]   = ['Pending', 'Assigned', 'InProgress', 'Completed', 'Cancelled'];
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 
-  get filteredTasks(): TaskItem[] {
-    return this.allTasks.filter(t => {
-      const matchStatus   = !this.filterStatus()   || t.status   === this.filterStatus();
-      const matchPriority = !this.filterPriority() || t.priority === this.filterPriority();
-      return matchStatus && matchPriority;
+  constructor() {
+    this.dashboardApi.getSummary().subscribe(data => this.summary.set(data));
+
+    effect(() => {
+      const status   = this.filterStatus();
+      const priority = this.filterPriority();
+      this.loading.set(true);
+      this.tasksApi.getAll({ status, priority, limit: 50 }).subscribe({
+        next: res => {
+          this.tasks.set(res.data);
+          this.total.set(res.total);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
     });
   }
 
