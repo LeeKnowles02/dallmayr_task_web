@@ -18,7 +18,7 @@ export class MachinesApiService {
   }
 
   update(id: number, payload: Partial<Machine>): Observable<Machine> {
-    return this.http.patch<Machine>(`${environment.apiBaseUrl}/machines/${id}`, payload);
+    return this.http.put<Machine>(`${environment.apiBaseUrl}/machines/${id}`, payload);
   }
 
   delete(id: number): Observable<void> {
