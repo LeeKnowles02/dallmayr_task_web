@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PaginatedResponse, TaskItem, TaskStatus, TaskPriority } from '../../shared/models/models';
+import { PaginatedResponse, TaskItem, TaskHistory, TaskPhoto, TaskStatus, TaskPriority } from '../../shared/models/models';
 
 export interface TaskFilters {
   status?:      TaskStatus | '';
@@ -42,5 +42,13 @@ export class TasksApiService {
 
   create(payload: Partial<TaskItem>): Observable<TaskItem> {
     return this.http.post<TaskItem>(`${environment.apiBaseUrl}/tasks`, payload);
+  }
+
+  getHistory(id: number): Observable<TaskHistory[]> {
+    return this.http.get<TaskHistory[]>(`${environment.apiBaseUrl}/tasks/${id}/history`);
+  }
+
+  getPhotos(id: number): Observable<TaskPhoto[]> {
+    return this.http.get<TaskPhoto[]>(`${environment.apiBaseUrl}/tasks/${id}/photos`);
   }
 }
