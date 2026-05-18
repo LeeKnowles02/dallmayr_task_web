@@ -11,7 +11,7 @@
     </div>
     <div class="stat-text">
       <span class="stat-label">Total Technicians</span>
-      <span class="stat-value">{{ summary.totalTechnicians }}</span>
+      <span class="stat-value">{{ summary()?.totalTechnicians ?? '—' }}</span>
     </div>
   </div>
 
@@ -24,7 +24,7 @@
     </div>
     <div class="stat-text">
       <span class="stat-label">Active Tasks</span>
-      <span class="stat-value">{{ summary.openTasks }}</span>
+      <span class="stat-value">{{ summary()?.openTasks ?? '—' }}</span>
     </div>
   </div>
 
@@ -37,7 +37,7 @@
     </div>
     <div class="stat-text">
       <span class="stat-label">Completed Tasks</span>
-      <span class="stat-value">{{ summary.completedTasks }}</span>
+      <span class="stat-value">{{ summary()?.completedTasks ?? '—' }}</span>
     </div>
   </div>
 
@@ -79,64 +79,73 @@
       <button class="btn btn-outlined btn-sm" (click)="clearFilters()">Clear Filters</button>
     }
 
-    <span class="filter-count text-muted text-sm ms-auto">{{ filteredTasks.length }} tasks</span>
+    <span class="filter-count text-muted text-sm ms-auto">{{ total() }} tasks</span>
   </div>
 
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>Priority</th>
-        <th>Task</th>
-        <th>Customer</th>
-        <th>Technician</th>
-        <th>Status</th>
-        <th>Due Date</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (task of filteredTasks; track task.id) {
+  @if (loading()) {
+    <div class="table-loading">Loading tasks...</div>
+  } @else {
+    <table class="data-table">
+      <thead>
         <tr>
-          <td>
-            <app-status-badge [value]="task.priority" variant="priority" />
-          </td>
-          <td>
-            <div class="task-cell">
-              <span class="font-semibold">{{ task.title }}</span>
-              <span class="text-muted text-sm">#TK-{{ task.id }}</span>
-            </div>
-          </td>
-          <td>{{ task.customer?.name ?? '—' }}</td>
-          <td>
-            @if (task.technician) {
-              <div class="flex items-center gap-2">
-                <app-avatar [name]="task.technician.fullName" size="xs" />
-                <span>{{ task.technician.fullName }}</span>
-              </div>
-            } @else {
-              <span class="text-muted">Unassigned</span>
-            }
-          </td>
-          <td>
-            <app-status-badge [value]="task.status" variant="status" />
-          </td>
-          <td class="text-sm">
-            @if (task.dueDate) {
-              {{ task.dueDate | date:'dd MMM yyyy' }}
-            } @else {
-              <span class="text-muted">—</span>
-            }
-          </td>
-          <td>
-            <a [routerLink]="['/tasks', task.id]" class="details-link">Details</a>
-          </td>
+          <th>Priority</th>
+          <th>Task</th>
+          <th>Customer</th>
+          <th>Technician</th>
+          <th>Status</th>
+          <th>Due Date</th>
+          <th>Actions</th>
         </tr>
-      }
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        @for (task of tasks(); track task.id) {
+          <tr>
+            <td>
+              <app-status-badge [value]="task.priority" variant="priority" />
+            </td>
+            <td>
+              <div class="task-cell">
+                <span class="font-semibold">{{ task.title }}</span>
+                <span class="text-muted text-sm">#TK-{{ task.id }}</span>
+              </div>
+            </td>
+            <td>{{ task.customer?.name ?? '—' }}</td>
+            <td>
+              @if (task.technician) {
+                <div class="flex items-center gap-2">
+                  <app-avatar [name]="task.technician.fullName" size="xs" />
+                  <span>{{ task.technician.fullName }}</span>
+                </div>
+              } @else {
+                <span class="text-muted">Unassigned</span>
+              }
+            </td>
+            <td>
+              <app-status-badge [value]="task.status" variant="status" />
+            </td>
+            <td class="text-sm">
+              @if (task.dueDate) {
+                {{ task.dueDate | date:'dd MMM yyyy' }}
+              } @else {
+                <span class="text-muted">—</span>
+              }
+            </td>
+            <td>
+              <a [routerLink]="['/tasks', task.id]" class="details-link">Details</a>
+            </td>
+          </tr>
+        }
+        @empty {
+          <tr>
+            <td colspan="7" class="table-empty">No tasks found.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
 
-  <div class="table-footer">
-    <span class="table-count">Showing {{ filteredTasks.length }} of {{ allTasks.length }} tasks</span>
-  </div>
+    <div class="table-footer">
+      <span class="table-count">Showing {{ tasks().length }} of {{ total() }} tasks</span>
+    </div>
+  }
 
 </div>
