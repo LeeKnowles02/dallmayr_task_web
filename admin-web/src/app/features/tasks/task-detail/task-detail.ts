@@ -1,46 +1,120 @@
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import { Avatar } from '../../../shared/components/avatar/avatar';
 import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
 import { EnumLabelPipe } from '../../../shared/pipes/enum-label.pipe';
 import { TasksApiService } from '../../../core/api/tasks-api.service';
-import { TaskItem, TaskHistory, TaskPhoto } from '../../../shared/models/models';
+import { CustomersApiService } from '../../../core/api/customers-api.service';
+import { TechniciansApiService } from '../../../core/api/technicians-api.service';
+import { ToastService } from '../../../shared/components/toast/toast.service';
+import { TaskItem, TaskHistory, TaskPhoto, TaskStatus, TaskType, TaskPriority, Customer, Technician } from '../../../shared/models/models';
 import { environment } from '../../../../environments/environment';
-import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-task-detail',
-  imports: [RouterLink, DatePipe, Avatar, StatusBadge, EnumLabelPipe],
+  imports: [RouterLink, DatePipe, FormsModule, Avatar, StatusBadge, EnumLabelPipe],
   templateUrl: './task-detail.html',
   styleUrl: './task-detail.scss',
 })
 export class TaskDetail {
-  private readonly route    = inject(ActivatedRoute);
-  private readonly tasksApi = inject(TasksApiService);
+  private readonly route        = inject(ActivatedRoute);
+  private readonly router       = inject(Router);
+  private readonly tasksApi     = inject(TasksApiService);
+  private readonly customersApi = inject(CustomersApiService);
+  private readonly techsApi     = inject(TechniciansApiService);
+  private readonly toast        = inject(ToastService);
 
-  readonly task    = signal<TaskItem | null>(null);
-  readonly history = signal<TaskHistory[]>([]);
-  readonly photos  = signal<TaskPhoto[]>([]);
-  readonly loading = signal(true);
+  readonly task      = signal<TaskItem | null>(null);
+  readonly history   = signal<TaskHistory[]>([]);
+  readonly photos    = signal<TaskPhoto[]>([]);
+  readonly loading   = signal(true);
+  readonly saving    = signal(false);
+  readonly isEditing = signal(false);
+
+  readonly customers   = signal<Customer[]>([]);
+  readonly technicians = signal<Technician[]>([]);
+
+  readonly taskTypes:  TaskType[]     = ['Installation', 'Refurbishment', 'Maintenance', 'Repair', 'Collection'];
+  readonly statuses:   TaskStatus[]   = ['Pending', 'Assigned', 'InProgress', 'Completed', 'Cancelled'];
+  readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 
   readonly uploadsBase = environment.uploadsBaseUrl;
+
+  editForm: Partial<TaskItem> = {};
 
   constructor() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
 
     forkJoin({
-      task:    this.tasksApi.getById(id),
-      history: this.tasksApi.getHistory(id),
-      photos:  this.tasksApi.getPhotos(id),
+      task:        this.tasksApi.getById(id),
+      history:     this.tasksApi.getHistory(id),
+      photos:      this.tasksApi.getPhotos(id),
+      customers:   this.customersApi.getAll(1, 100),
+      technicians: this.techsApi.getAll(1, 100),
     }).subscribe({
-      next: ({ task, history, photos }) => {
+      next: ({ task, history, photos, customers, technicians }) => {
         this.task.set(task);
         this.history.set(history);
         this.photos.set(photos);
+        this.customers.set(customers.data);
+        this.technicians.set(technicians.data);
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
+    });
+  }
+
+  startEdit(): void {
+    const t = this.task()!;
+    this.editForm = {
+      title:        t.title,
+      description:  t.description,
+      taskType:     t.taskType,
+      priority:     t.priority,
+      status:       t.status,
+      technicianId: t.technicianId,
+      customerId:   t.customerId,
+      dueDate:      t.dueDate ? t.dueDate.slice(0, 10) : '',
+    };
+    this.isEditing.set(true);
+  }
+
+  cancelEdit(): void {
+    this.isEditing.set(false);
+  }
+
+  saveEdit(): void {
+    const id = this.task()!.id;
+    this.saving.set(true);
+
+    const payload: Partial<TaskItem> = {
+      title:        this.editForm.title?.trim(),
+      description:  this.editForm.description?.trim() || undefined,
+      taskType:     this.editForm.taskType,
+      priority:     this.editForm.priority,
+      status:       this.editForm.status,
+      technicianId: this.editForm.technicianId ? Number(this.editForm.technicianId) : undefined,
+      customerId:   this.editForm.customerId   ? Number(this.editForm.customerId)   : undefined,
+      dueDate:      this.editForm.dueDate ? new Date(this.editForm.dueDate as string).toISOString() : undefined,
+    };
+
+    this.tasksApi.update(id, payload).subscribe({
+      next: updated => {
+        this.task.set(updated);
+        this.isEditing.set(false);
+        this.saving.set(false);
+        this.toast.success('Task updated successfully.');
+        if (updated.status === 'Completed' || updated.status === 'Cancelled') {
+          this.router.navigate(['/dashboard']);
+        }
+      },
+      error: () => {
+        this.toast.error('Failed to update task.');
+        this.saving.set(false);
+      },
     });
   }
 }

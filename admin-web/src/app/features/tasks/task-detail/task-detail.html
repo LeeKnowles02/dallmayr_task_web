@@ -13,123 +13,246 @@
       <p class="page-subtitle">{{ task()!.description }}</p>
     </div>
     <div class="page-header-actions">
-      <app-status-badge [value]="task()!.priority" variant="priority" />
-      <app-status-badge [value]="task()!.status"   variant="status" />
+      @if (!isEditing()) {
+        <app-status-badge [value]="task()!.priority" variant="priority" />
+        <app-status-badge [value]="task()!.status"   variant="status" />
+        <button class="btn btn-outlined" (click)="startEdit()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>
+          </svg>
+          Edit Task
+        </button>
+      } @else {
+        <button class="btn btn-ghost" (click)="cancelEdit()" [disabled]="saving()">Cancel</button>
+        <button class="btn btn-primary" (click)="saveEdit()" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      }
     </div>
   </div>
 
-  <div class="detail-grid">
+  @if (!isEditing()) {
+    <div class="detail-grid">
 
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">Task Information</span>
-      </div>
-      <div class="detail-list">
-        <div class="detail-row">
-          <span class="detail-label">Task ID</span>
-          <span class="detail-value">#TK-{{ task()!.id }}</span>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Task Information</span>
         </div>
-        <div class="detail-row">
-          <span class="detail-label">Type</span>
-          <span class="detail-value">{{ task()!.taskType }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Customer</span>
-          <span class="detail-value">{{ task()!.customer?.name ?? '—' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Machine</span>
-          <span class="detail-value">
-            @if (task()!.machine) {
-              {{ task()!.machine!.machineName }} — {{ task()!.machine!.serialNumber }}
-            } @else {
-              —
-            }
-          </span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Technician</span>
-          <div class="detail-value flex items-center gap-2">
-            @if (task()!.technician) {
-              <app-avatar [name]="task()!.technician!.fullName" size="xs" />
-              <span>{{ task()!.technician!.fullName }}</span>
-            } @else {
-              <span class="text-muted">Unassigned</span>
-            }
+        <div class="detail-list">
+          <div class="detail-row">
+            <span class="detail-label">Task ID</span>
+            <span class="detail-value">#TK-{{ task()!.id }}</span>
           </div>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Due Date</span>
-          <span class="detail-value">{{ task()!.dueDate ? (task()!.dueDate | date:'dd MMM yyyy') : '—' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">Created</span>
-          <span class="detail-value">{{ task()!.createdAt | date:'dd MMM yyyy, HH:mm' }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">Task History</span>
-      </div>
-      <div class="timeline">
-        @for (entry of history(); track entry.id) {
-          <div class="timeline-entry">
-            <div class="timeline-dot"></div>
-            <div class="timeline-content">
-              <div class="flex items-center gap-2">
-                <app-avatar [name]="entry.changedBy?.fullName ?? 'System'" size="xs" />
-                <span class="font-semibold text-sm">{{ entry.changedBy?.fullName ?? 'System' }}</span>
-                <span class="text-muted text-sm">{{ entry.createdAt | date:'dd MMM, HH:mm' }}</span>
-              </div>
-              <p class="timeline-action">{{ entry.action | enumLabel }}</p>
-              @if (entry.oldStatus && entry.newStatus) {
-                <div class="flex items-center gap-2 mt-1">
-                  <app-status-badge [value]="entry.oldStatus" />
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                  </svg>
-                  <app-status-badge [value]="entry.newStatus" />
-                </div>
-              }
-              @if (entry.notes) {
-                <p class="timeline-notes">{{ entry.notes }}</p>
+          <div class="detail-row">
+            <span class="detail-label">Type</span>
+            <span class="detail-value">{{ task()!.taskType }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Customer</span>
+            <span class="detail-value">{{ task()!.customer?.name ?? '—' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Machine</span>
+            <span class="detail-value">
+              @if (task()!.machine) {
+                {{ task()!.machine!.machineName }} — {{ task()!.machine!.serialNumber }}
+              } @else { — }
+            </span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Technician</span>
+            <div class="detail-value flex items-center gap-2">
+              @if (task()!.technician) {
+                <app-avatar [name]="task()!.technician!.fullName" size="xs" />
+                <span>{{ task()!.technician!.fullName }}</span>
+              } @else {
+                <span class="text-muted">Unassigned</span>
               }
             </div>
           </div>
-        }
-        @empty {
-          <p class="text-muted text-sm">No history recorded yet.</p>
-        }
+          <div class="detail-row">
+            <span class="detail-label">Due Date</span>
+            <span class="detail-value">{{ task()!.dueDate ? (task()!.dueDate | date:'dd MMM yyyy') : '—' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Created</span>
+            <span class="detail-value">{{ task()!.createdAt | date:'dd MMM yyyy, HH:mm' }}</span>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="card photo-card">
-      <div class="card-header">
-        <span class="card-title">Photos</span>
-        <span class="text-muted text-sm">{{ photos().length }} photo{{ photos().length !== 1 ? 's' : '' }}</span>
-      </div>
-      @if (photos().length > 0) {
-        <div class="photo-grid">
-          @for (photo of photos(); track photo.id) {
-            <a [href]="uploadsBase + '/' + photo.photoUrl" target="_blank" class="photo-thumb">
-              <img [src]="uploadsBase + '/' + photo.photoUrl" [alt]="photo.fileName" loading="lazy">
-            </a>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Task History</span>
+        </div>
+        <div class="timeline">
+          @for (entry of history(); track entry.id) {
+            <div class="timeline-entry">
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">
+                <div class="flex items-center gap-2">
+                  <app-avatar [name]="entry.changedBy?.fullName ?? 'System'" size="xs" />
+                  <span class="font-semibold text-sm">{{ entry.changedBy?.fullName ?? 'System' }}</span>
+                  <span class="text-muted text-sm">{{ entry.createdAt | date:'dd MMM, HH:mm' }}</span>
+                </div>
+                <p class="timeline-action">{{ entry.action | enumLabel }}</p>
+                @if (entry.oldStatus && entry.newStatus) {
+                  <div class="flex items-center gap-2 mt-1">
+                    <app-status-badge [value]="entry.oldStatus" />
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                    <app-status-badge [value]="entry.newStatus" />
+                  </div>
+                }
+                @if (entry.notes) {
+                  <p class="timeline-notes">{{ entry.notes }}</p>
+                }
+              </div>
+            </div>
+          }
+          @empty {
+            <p class="text-muted text-sm">No history recorded yet.</p>
           }
         </div>
-      } @else {
-        <div class="photo-placeholder">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
-            <polyline points="21 15 16 10 5 21"/>
-          </svg>
-          <p class="text-muted text-sm">No photos uploaded yet.</p>
+      </div>
+
+      <div class="card photo-card">
+        <div class="card-header">
+          <span class="card-title">Photos</span>
+          <span class="text-muted text-sm">{{ photos().length }} photo{{ photos().length !== 1 ? 's' : '' }}</span>
         </div>
-      }
+        @if (photos().length > 0) {
+          <div class="photo-grid">
+            @for (photo of photos(); track photo.id) {
+              <a [href]="uploadsBase + '/' + photo.photoUrl" target="_blank" class="photo-thumb">
+                <img [src]="uploadsBase + '/' + photo.photoUrl" [alt]="photo.fileName" loading="lazy">
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="photo-placeholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <p class="text-muted text-sm">No photos uploaded yet.</p>
+          </div>
+        }
+      </div>
+
+    </div>
+  } @else {
+
+    <div class="edit-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Edit Task</span>
+        </div>
+        <div class="edit-form-body">
+
+          <div class="form-group">
+            <label class="form-label">Title *</label>
+            <input class="form-control" [(ngModel)]="editForm.title" placeholder="Task title">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" [(ngModel)]="editForm.description" rows="3" placeholder="Optional details..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Task Type</label>
+              <select class="form-control" [(ngModel)]="editForm.taskType">
+                @for (t of taskTypes; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-control" [(ngModel)]="editForm.status">
+                @for (s of statuses; track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Priority</label>
+              <select class="form-control" [(ngModel)]="editForm.priority">
+                @for (p of priorities; track p) {
+                  <option [value]="p">{{ p }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Due Date</label>
+              <input class="form-control" type="date" [(ngModel)]="editForm.dueDate">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Technician</label>
+              <select class="form-control" [(ngModel)]="editForm.technicianId">
+                <option [value]="undefined">Unassigned</option>
+                @for (tech of technicians(); track tech.id) {
+                  <option [value]="tech.id">{{ tech.fullName }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Customer</label>
+              <select class="form-control" [(ngModel)]="editForm.customerId">
+                <option [value]="undefined">No customer</option>
+                @for (c of customers(); track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <p class="form-hint">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            Saving with status Completed or Cancelled will move this task to History.
+          </p>
+
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Task History</span>
+        </div>
+        <div class="timeline">
+          @for (entry of history(); track entry.id) {
+            <div class="timeline-entry">
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">
+                <div class="flex items-center gap-2">
+                  <app-avatar [name]="entry.changedBy?.fullName ?? 'System'" size="xs" />
+                  <span class="font-semibold text-sm">{{ entry.changedBy?.fullName ?? 'System' }}</span>
+                  <span class="text-muted text-sm">{{ entry.createdAt | date:'dd MMM, HH:mm' }}</span>
+                </div>
+                <p class="timeline-action">{{ entry.action | enumLabel }}</p>
+              </div>
+            </div>
+          }
+          @empty {
+            <p class="text-muted text-sm">No history recorded yet.</p>
+          }
+        </div>
+      </div>
     </div>
 
-  </div>
+  }
 } @else {
   <div class="table-empty">Task not found.</div>
 }

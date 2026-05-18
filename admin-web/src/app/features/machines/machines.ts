@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
@@ -143,7 +143,13 @@ export class Machines {
     });
   }
 
-  toggleMenu(id: number): void {
+  toggleMenu(id: number, event: MouseEvent): void {
+    event.stopPropagation();
     this.openMenuId.update(current => current === id ? null : id);
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.openMenuId.set(null);
   }
 }

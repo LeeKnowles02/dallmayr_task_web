@@ -44,6 +44,10 @@ export class TasksApiService {
     return this.http.post<TaskItem>(`${environment.apiBaseUrl}/tasks`, payload);
   }
 
+  update(id: number, payload: Partial<TaskItem>): Observable<TaskItem> {
+    return this.http.put<TaskItem>(`${environment.apiBaseUrl}/tasks/${id}`, payload);
+  }
+
   getHistory(id: number): Observable<TaskHistory[]> {
     return this.http.get<TaskHistory[]>(`${environment.apiBaseUrl}/tasks/${id}/history`);
   }

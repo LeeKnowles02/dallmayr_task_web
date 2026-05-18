@@ -133,3 +133,16 @@
 .btn-full {
   width: 100%;
 }
+
+// Danger — red fill
+.btn-danger {
+  background-color: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  &:hover { background-color: #b91c1c; border-color: #b91c1c; }
+  &:active { background-color: #991b1b; }
+}

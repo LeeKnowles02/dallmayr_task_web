@@ -1,8 +1,8 @@
-import { Component, inject, signal, effect } from '@angular/core';
+import { Component, inject, signal, effect, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
 import { TasksApiService } from '../../core/api/tasks-api.service';
@@ -17,7 +17,7 @@ const PAGE_SIZE = 20;
   templateUrl: './history.html',
   styleUrl: './history.scss',
 })
-export class History {
+export class History implements OnDestroy {
   private readonly tasksApi = inject(TasksApiService);
   private readonly toast    = inject(ToastService);
 
@@ -34,20 +34,42 @@ export class History {
 
   readonly statuses: TaskStatus[] = ['Completed', 'Cancelled'];
 
+  private readonly searchInput$ = new Subject<string>();
+  private readonly destroy$     = new Subject<void>();
+
   get pageNumbers(): number[] {
     return Array.from({ length: this.totalPages() }, (_, i) => i + 1);
   }
 
   constructor() {
+    // Debounce free-text search only
+    this.searchInput$.pipe(
+      debounceTime(500),
+      distinctUntilChanged(),
+      takeUntil(this.destroy$),
+    ).subscribe(value => {
+      this.searchText.set(value);
+      this.currentPage.set(1);
+      this.fetchHistory();
+    });
+
+    // Instant refetch for dropdown/date filters
     effect(() => {
-      // Any filter change resets to page 1
-      this.searchText();
       this.filterStatus();
       this.filterDateFrom();
       this.filterDateTo();
       this.currentPage.set(1);
       this.fetchHistory();
     });
+  }
+
+  onSearchInput(value: string): void {
+    this.searchInput$.next(value);
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   goToPage(page: number): void {
@@ -57,6 +79,7 @@ export class History {
   }
 
   resetFilters(): void {
+    this.searchInput$.next('');
     this.searchText.set('');
     this.filterStatus.set('');
     this.filterDateFrom.set('');
