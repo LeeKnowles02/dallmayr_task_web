@@ -18,7 +18,7 @@ export class CustomersApiService {
   }
 
   update(id: number, payload: Partial<Customer>): Observable<Customer> {
-    return this.http.patch<Customer>(`${environment.apiBaseUrl}/customers/${id}`, payload);
+    return this.http.put<Customer>(`${environment.apiBaseUrl}/customers/${id}`, payload);
   }
 
   delete(id: number): Observable<void> {
