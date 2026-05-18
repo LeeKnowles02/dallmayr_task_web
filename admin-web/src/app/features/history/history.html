@@ -10,7 +10,7 @@
     <p class="page-subtitle">Review and audit completed maintenance and installation tasks across all sites.</p>
   </div>
   <div class="page-header-actions">
-    <button class="btn btn-outlined" (click)="exportCsv()">
+    <button class="btn btn-outlined" (click)="exportCsv()" [disabled]="!tasks().length">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
         <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
@@ -21,7 +21,6 @@
   </div>
 </div>
 
-<!-- Filters card -->
 <div class="card mb-6">
   <div class="filters-inline">
     <div class="form-group">
@@ -37,12 +36,14 @@
 
     <div class="form-group">
       <label class="form-label">Date From</label>
-      <input class="form-control" type="date" [ngModel]="filterDateFrom()" (ngModelChange)="filterDateFrom.set($event)">
+      <input class="form-control" type="date"
+             [ngModel]="filterDateFrom()" (ngModelChange)="filterDateFrom.set($event)">
     </div>
 
     <div class="form-group">
       <label class="form-label">Date To</label>
-      <input class="form-control" type="date" [ngModel]="filterDateTo()" (ngModelChange)="filterDateTo.set($event)">
+      <input class="form-control" type="date"
+             [ngModel]="filterDateTo()" (ngModelChange)="filterDateTo.set($event)">
     </div>
 
     <div class="form-group">
@@ -70,50 +71,66 @@
         <th>Site Location</th>
         <th>Completion Date</th>
         <th>Status</th>
-        <th>Actions</th>
+        <th></th>
       </tr>
     </thead>
     <tbody>
-      @for (task of filteredTasks; track task.id) {
+      @if (loading()) {
         <tr>
-          <td class="font-semibold text-gold">#TK-{{ task.id }}</td>
-          <td>
-            <div class="flex items-center gap-2">
-              @if (task.technician) {
-                <app-avatar [name]="task.technician.fullName" size="xs" />
-                <span>{{ task.technician.fullName }}</span>
-              } @else {
-                <span class="text-muted">—</span>
-              }
-            </div>
-          </td>
-          <td>{{ task.customer?.name ?? '—' }}</td>
-          <td>{{ task.customer?.location ?? '—' }}</td>
-          <td class="text-sm">
-            {{ (task.completedAt ?? task.updatedAt) | date:'dd MMM yyyy | HH:mm' }}
-          </td>
-          <td><app-status-badge [value]="task.status" /></td>
-          <td>
-            <button class="btn-icon-only" title="More options">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
-              </svg>
-            </button>
-          </td>
+          <td colspan="7" class="table-loading">Loading history...</td>
         </tr>
+      } @else {
+        @for (task of tasks(); track task.id) {
+          <tr>
+            <td class="font-semibold text-gold">#TK-{{ task.id }}</td>
+            <td>
+              <div class="flex items-center gap-2">
+                @if (task.technician) {
+                  <app-avatar [name]="task.technician.fullName" size="xs" />
+                  <span>{{ task.technician.fullName }}</span>
+                } @else {
+                  <span class="text-muted">—</span>
+                }
+              </div>
+            </td>
+            <td>{{ task.customer?.name ?? '—' }}</td>
+            <td>{{ task.customer?.location ?? '—' }}</td>
+            <td class="text-sm">{{ (task.completedAt ?? task.updatedAt) | date:'dd MMM yyyy | HH:mm' }}</td>
+            <td><app-status-badge [value]="task.status" /></td>
+            <td>
+              <a [routerLink]="['/tasks', task.id]" class="btn btn-sm btn-outlined">Details</a>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="table-empty">No history records found.</td>
+          </tr>
+        }
       }
     </tbody>
   </table>
 
   <div class="table-footer">
-    <span class="table-count">Showing 1 to {{ filteredTasks.length }} of {{ filteredTasks.length }} entries</span>
-    <div class="pagination">
-      <button class="page-btn prev-next" disabled>Previous</button>
-      <button class="page-btn active">1</button>
-      <button class="page-btn" disabled>2</button>
-      <button class="page-btn" disabled>3</button>
-      <button class="page-btn prev-next" disabled>Next</button>
-    </div>
+    <span class="table-count">
+      Showing {{ tasks().length ? (currentPage() - 1) * 20 + 1 : 0 }}
+      to {{ (currentPage() - 1) * 20 + tasks().length }}
+      of {{ total() }} entries
+    </span>
+    @if (totalPages() > 1) {
+      <div class="pagination">
+        <button class="page-btn prev-next" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">
+          Previous
+        </button>
+        @for (p of pageNumbers; track p) {
+          <button class="page-btn" [class.active]="p === currentPage()" (click)="goToPage(p)">
+            {{ p }}
+          </button>
+        }
+        <button class="page-btn prev-next" [disabled]="currentPage() === totalPages()" (click)="goToPage(currentPage() + 1)">
+          Next
+        </button>
+      </div>
+    }
   </div>
 
 </div>
