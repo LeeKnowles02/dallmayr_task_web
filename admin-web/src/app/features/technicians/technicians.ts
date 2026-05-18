@@ -1,35 +1,49 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Avatar } from '../../shared/components/avatar/avatar';
-import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { MOCK_TECHNICIANS, MOCK_TASKS } from '../../shared/models/mock-data';
+import { TechniciansApiService } from '../../core/api/technicians-api.service';
+import { MOCK_TASKS } from '../../shared/models/mock-data';
 import { Technician } from '../../shared/models/models';
 
 type ModalMode = 'add' | 'edit' | 'reset-password';
 
 @Component({
   selector: 'app-technicians',
-  imports: [FormsModule, Avatar, ConfirmDialog],
+  imports: [FormsModule, Avatar],
   templateUrl: './technicians.html',
   styleUrl: './technicians.scss',
 })
 export class Technicians {
+  private readonly api   = inject(TechniciansApiService);
   private readonly toast = inject(ToastService);
 
-  readonly technicians = signal<Technician[]>([...MOCK_TECHNICIANS]);
-  readonly showModal   = signal(false);
-  readonly showConfirm = signal(false);
-  readonly modalMode   = signal<ModalMode>('add');
-  readonly selectedId  = signal<number | null>(null);
+  readonly technicians  = signal<Technician[]>([]);
+  readonly loading      = signal(true);
+  readonly saving       = signal(false);
+  readonly showModal    = signal(false);
+  readonly modalMode    = signal<ModalMode>('add');
+  readonly selectedId   = signal<number | null>(null);
 
-  formData: Partial<Technician> = {};
+  formData: Partial<Technician & { password: string }> = {};
   newPassword = '';
 
   get activeTasks(): number {
     return MOCK_TASKS.filter(t =>
       t.status === 'Pending' || t.status === 'Assigned' || t.status === 'InProgress'
     ).length;
+  }
+
+  constructor() {
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.api.getAll().subscribe({
+      next: res => { this.technicians.set(res.data); this.loading.set(false); },
+      error: ()  => { this.toast.error('Failed to load technicians.'); this.loading.set(false); },
+    });
   }
 
   openAdd(): void {
@@ -52,41 +66,50 @@ export class Technicians {
     this.showModal.set(true);
   }
 
-  openDeleteConfirm(id: number): void {
-    this.selectedId.set(id);
-    this.showConfirm.set(true);
-  }
-
   saveTechnician(): void {
+    this.saving.set(true);
+
     if (this.modalMode() === 'add') {
-      const newTech: Technician = {
-        ...(this.formData as Technician),
-        id: Date.now(),
-        role: 'Technician',
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      this.technicians.update(list => [newTech, ...list]);
-      this.toast.success('Technician added successfully.');
+      this.api.create({
+        fullName:    this.formData.fullName!,
+        email:       this.formData.email!,
+        password:    this.formData.password!,
+        phoneNumber: this.formData.phoneNumber,
+      }).subscribe({
+        next: tech => {
+          this.technicians.update(list => [tech, ...list]);
+          this.toast.success('Technician added successfully.');
+          this.showModal.set(false);
+          this.saving.set(false);
+        },
+        error: () => { this.toast.error('Failed to add technician.'); this.saving.set(false); },
+      });
+
     } else if (this.modalMode() === 'edit') {
-      this.technicians.update(list =>
-        list.map(t =>
-          t.id === this.selectedId()
-            ? { ...t, ...this.formData, updatedAt: new Date().toISOString() }
-            : t
-        )
-      );
-      this.toast.success('Technician updated successfully.');
+      this.api.update(this.selectedId()!, {
+        fullName:    this.formData.fullName,
+        phoneNumber: this.formData.phoneNumber,
+        isActive:    this.formData.isActive,
+      }).subscribe({
+        next: updated => {
+          this.technicians.update(list => list.map(t => t.id === updated.id ? updated : t));
+          this.toast.success('Technician updated successfully.');
+          this.showModal.set(false);
+          this.saving.set(false);
+        },
+        error: () => { this.toast.error('Failed to update technician.'); this.saving.set(false); },
+      });
+
     } else {
-      this.toast.success('Password reset successfully.');
+      this.api.resetPassword(this.selectedId()!, this.newPassword).subscribe({
+        next: () => {
+          this.toast.success('Password reset successfully.');
+          this.showModal.set(false);
+          this.saving.set(false);
+        },
+        error: () => { this.toast.error('Failed to reset password.'); this.saving.set(false); },
+      });
     }
-    this.showModal.set(false);
   }
 
-  confirmDelete(): void {
-    this.technicians.update(list => list.filter(t => t.id !== this.selectedId()));
-    this.toast.success('Technician removed.');
-    this.showConfirm.set(false);
-  }
 }
