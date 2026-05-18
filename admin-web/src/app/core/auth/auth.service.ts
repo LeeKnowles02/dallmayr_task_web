@@ -39,6 +39,13 @@ export class AuthService {
       );
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.patch<void>(
+      `${environment.apiBaseUrl}/auth/change-password`,
+      { currentPassword, newPassword }
+    );
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.currentUser.set(null);

@@ -7,27 +7,23 @@
 
 <div class="settings-grid">
 
-    <div class="card profile-card">
+  <div class="card profile-card">
     <div class="profile-layout">
       <div class="profile-avatar-wrapper">
-        <div class="profile-avatar">AV</div>
-        <button class="avatar-camera-btn" title="Change photo">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-            <circle cx="12" cy="13" r="4"/>
-          </svg>
-        </button>
+        <div class="profile-avatar">{{ initials }}</div>
       </div>
       <div class="profile-info">
-        <span class="badge-role">Senior Administrator</span>
-        <h2 class="profile-name">Alexander von Dallmayr</h2>
-        <p class="profile-email">alexander.v&#64;dallmayr-logistics.com</p>
-        <button class="btn btn-primary btn-sm mt-4">Edit Profile</button>
+        <span class="badge-role">{{ auth.currentUser()?.role ?? 'Admin' }}</span>
+        <h2 class="profile-name">{{ auth.currentUser()?.fullName ?? '—' }}</h2>
+        <p class="profile-email">{{ auth.currentUser()?.email ?? '—' }}</p>
+        <p class="profile-meta">
+          Member since {{ auth.currentUser()?.createdAt | date:'MMMM yyyy' }}
+        </p>
       </div>
     </div>
   </div>
 
-    <div class="card security-card">
+  <div class="card security-card">
     <div class="card-header">
       <div class="flex items-center gap-3">
         <div class="security-icon">
@@ -35,7 +31,7 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
         </div>
-        <span class="card-title">Security Settings</span>
+        <span class="card-title">Change Password</span>
       </div>
     </div>
 
@@ -72,7 +68,7 @@
               class="form-control has-right-icon"
               [type]="showNew() ? 'text' : 'password'"
               [(ngModel)]="newPassword"
-              placeholder="New password">
+              placeholder="Min. 8 characters">
             <button type="button" class="input-icon-right" (click)="showNew.update(v => !v)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                 @if (showNew()) {
@@ -94,7 +90,7 @@
               class="form-control has-right-icon"
               [type]="showConfirm() ? 'text' : 'password'"
               [(ngModel)]="confirmPassword"
-              placeholder="Confirm password">
+              placeholder="Repeat new password">
             <button type="button" class="input-icon-right" (click)="showConfirm.update(v => !v)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                 @if (showConfirm()) {
@@ -115,13 +111,30 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
-        Password must be 8+ characters.
+        Password must be at least 8 characters.
       </p>
 
-      <button class="btn btn-primary btn-full" (click)="updatePassword()">
-        Update Security Credentials
+      <button class="btn btn-primary btn-full" (click)="updatePassword()" [disabled]="saving()">
+        {{ saving() ? 'Updating...' : 'Update Password' }}
       </button>
 
+    </div>
+  </div>
+
+  <div class="card logout-card">
+    <div class="logout-layout">
+      <div class="logout-info">
+        <h3 class="logout-title">Sign Out</h3>
+        <p class="logout-desc">You will be returned to the login screen. Any unsaved changes will be lost.</p>
+      </div>
+      <button class="btn btn-danger" (click)="auth.logout()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        Sign Out
+      </button>
     </div>
   </div>
 
