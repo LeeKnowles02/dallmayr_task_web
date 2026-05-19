@@ -19,6 +19,7 @@ export class Customers {
   private readonly toast = inject(ToastService);
 
   readonly customers   = signal<Customer[]>([]);
+  readonly total       = signal(0);
   readonly loading     = signal(true);
   readonly saving      = signal(false);
   readonly showModal   = signal(false);
@@ -36,7 +37,7 @@ export class Customers {
   private load(): void {
     this.loading.set(true);
     this.api.getAll().subscribe({
-      next: res => { this.customers.set(res.data); this.loading.set(false); },
+      next: res => { this.customers.set(res.data); this.total.set(res.total); this.loading.set(false); },
       error: ()  => { this.toast.error('Failed to load customers.'); this.loading.set(false); },
     });
   }
