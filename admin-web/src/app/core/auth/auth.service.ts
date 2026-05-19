@@ -46,9 +46,17 @@ export class AuthService {
     );
   }
 
-  logout(): void {
+  clearSession(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.currentUser.set(null);
+  }
+
+  logout(): void {
+    this.clearSession();
     this.router.navigate(['/login']);
+  }
+
+  isAdmin(): boolean {
+    return this.currentUser()?.role === 'Admin';
   }
 }

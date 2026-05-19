@@ -9,9 +9,18 @@ import { AuthService } from './core/auth/auth.service';
 
 function bootstrapCurrentUser(): () => Promise<void> {
   const auth = inject(AuthService);
-  return () => auth.isLoggedIn
-    ? firstValueFrom(auth.loadCurrentUser()).then(() => {}).catch(() => auth.logout())
-    : Promise.resolve();
+  return () => {
+    if (!auth.isLoggedIn) {
+      return Promise.resolve();
+    }
+    return firstValueFrom(auth.loadCurrentUser())
+      .then(user => {
+        if (user.role !== 'Admin') {
+          auth.clearSession();
+        }
+      })
+      .catch(() => auth.clearSession());
+  };
 }
 
 export const appConfig: ApplicationConfig = {
