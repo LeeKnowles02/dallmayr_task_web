@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { getApiErrorMessage } from '../../../core/api/api-error';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 import { CustomersApiService } from '../../../core/api/customers-api.service';
 import { TechniciansApiService } from '../../../core/api/technicians-api.service';
@@ -46,18 +48,21 @@ export class TaskForm {
   readonly selectedMachine = signal<Machine | null>(null);
 
   constructor() {
-    Promise.all([
-      this.customersApi.getAll().toPromise(),
-      this.techsApi.getAll().toPromise(),
-      this.machinesApi.getAll().toPromise(),
-    ]).then(([c, t, m]) => {
-      this.customers.set(c?.data ?? []);
-      this.technicians.set(t?.data ?? []);
-      this.machines.set(m?.data ?? []);
-      this.loading.set(false);
-    }).catch(() => {
-      this.toast.error('Failed to load form data.');
-      this.loading.set(false);
+    forkJoin({
+      customers: this.customersApi.getAll(1, 100),
+      technicians: this.techsApi.getAll(1, 100),
+      machines: this.machinesApi.getAll(1, 100),
+    }).subscribe({
+      next: ({ customers, technicians, machines }) => {
+        this.customers.set(customers.data);
+        this.technicians.set(technicians.data);
+        this.machines.set(machines.data);
+        this.loading.set(false);
+      },
+      error: err => {
+        this.toast.error(getApiErrorMessage(err, 'Failed to load form data.'));
+        this.loading.set(false);
+      },
     });
   }
 
@@ -135,12 +140,12 @@ export class TaskForm {
       machineId:    this.machineId()    ?? undefined,
       dueDate:      this.dueDate ? new Date(this.dueDate).toISOString() : undefined,
     }).subscribe({
-      next: () => {
+      next: task => {
         this.toast.success(status === 'Assigned' ? 'Task assigned successfully.' : 'Task saved as draft.');
-        this.router.navigate(['/dashboard']);
+        this.router.navigate(['/tasks', task.id]);
       },
-      error: () => {
-        this.toast.error('Failed to save task.');
+      error: err => {
+        this.toast.error(getApiErrorMessage(err, 'Failed to save task.'));
         this.saving.set(false);
       },
     });

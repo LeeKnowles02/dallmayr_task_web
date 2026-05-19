@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { getApiErrorMessage } from '../../core/api/api-error';
 import { TechniciansApiService } from '../../core/api/technicians-api.service';
 import { TasksApiService } from '../../core/api/tasks-api.service';
 import { Technician } from '../../shared/models/models';
@@ -48,9 +49,9 @@ export class Technicians {
 
   private load(): void {
     this.loading.set(true);
-    this.api.getAll().subscribe({
+    this.api.getAll(1, 100).subscribe({
       next: res => { this.technicians.set(res.data); this.loading.set(false); },
-      error: ()  => { this.toast.error('Failed to load technicians.'); this.loading.set(false); },
+      error: err => { this.toast.error(getApiErrorMessage(err, 'Failed to load technicians.')); this.loading.set(false); },
     });
   }
 
@@ -90,7 +91,7 @@ export class Technicians {
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => { this.toast.error('Failed to add technician.'); this.saving.set(false); },
+        error: err => { this.toast.error(getApiErrorMessage(err, 'Failed to add technician.')); this.saving.set(false); },
       });
 
     } else if (this.modalMode() === 'edit') {
@@ -105,7 +106,7 @@ export class Technicians {
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => { this.toast.error('Failed to update technician.'); this.saving.set(false); },
+        error: err => { this.toast.error(getApiErrorMessage(err, 'Failed to update technician.')); this.saving.set(false); },
       });
 
     } else {
@@ -115,7 +116,7 @@ export class Technicians {
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => { this.toast.error('Failed to reset password.'); this.saving.set(false); },
+        error: err => { this.toast.error(getApiErrorMessage(err, 'Failed to reset password.')); this.saving.set(false); },
       });
     }
   }

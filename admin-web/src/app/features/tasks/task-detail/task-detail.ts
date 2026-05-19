@@ -9,6 +9,7 @@ import { EnumLabelPipe } from '../../../shared/pipes/enum-label.pipe';
 import { TasksApiService } from '../../../core/api/tasks-api.service';
 import { CustomersApiService } from '../../../core/api/customers-api.service';
 import { TechniciansApiService } from '../../../core/api/technicians-api.service';
+import { getApiErrorMessage } from '../../../core/api/api-error';
 import { ToastService } from '../../../shared/components/toast/toast.service';
 import { TaskItem, TaskHistory, TaskStatus, TaskType, TaskPriority, Customer, Technician } from '../../../shared/models/models';
 
@@ -39,7 +40,10 @@ export class TaskDetail {
   readonly statuses:   TaskStatus[]   = ['Pending', 'Assigned', 'InProgress', 'Completed', 'Cancelled'];
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 
-  editForm: Partial<TaskItem> = {};
+  editForm: Partial<TaskItem> & {
+    completionNotes?: string;
+    cancellationReason?: string;
+  } = {};
 
   constructor() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -62,9 +66,9 @@ export class TaskDetail {
         this.technicians.set(technicians.data);
         this.loading.set(false);
       },
-      error: () => {
+      error: err => {
         this.loading.set(false);
-        this.toast.error('Failed to load task.');
+        this.toast.error(getApiErrorMessage(err, 'Failed to load task.'));
       },
     });
   }
@@ -79,7 +83,9 @@ export class TaskDetail {
       status:       t.status,
       technicianId: t.technicianId,
       customerId:   t.customerId,
-      dueDate:      t.dueDate ? t.dueDate.slice(0, 10) : '',
+      dueDate:              t.dueDate ? t.dueDate.slice(0, 10) : '',
+      completionNotes:      t.completionNotes ?? '',
+      cancellationReason:   t.cancellationReason ?? '',
     };
     this.isEditing.set(true);
   }
@@ -92,7 +98,7 @@ export class TaskDetail {
     const id = this.task()!.id;
     this.saving.set(true);
 
-    const payload: Partial<TaskItem> = {
+    const payload: Record<string, unknown> = {
       title:        this.editForm.title?.trim(),
       description:  this.editForm.description?.trim() || undefined,
       taskType:     this.editForm.taskType,
@@ -103,18 +109,28 @@ export class TaskDetail {
       dueDate:      this.editForm.dueDate ? new Date(this.editForm.dueDate as string).toISOString() : undefined,
     };
 
-    this.tasksApi.update(id, payload).subscribe({
+    if (this.editForm.status === 'Completed') {
+      payload['completionNotes'] = this.editForm.completionNotes?.trim() || undefined;
+    }
+    if (this.editForm.status === 'Cancelled') {
+      payload['cancellationReason'] = this.editForm.cancellationReason?.trim() || undefined;
+    }
+
+    this.tasksApi.update(id, payload as Partial<TaskItem>).subscribe({
       next: updated => {
         this.task.set(updated);
         this.isEditing.set(false);
         this.saving.set(false);
         this.toast.success('Task updated successfully.');
+        this.tasksApi.getHistory(updated.id).subscribe({
+          next: res => this.history.set(res.data),
+        });
         if (updated.status === 'Completed' || updated.status === 'Cancelled') {
           this.router.navigate(['/dashboard']);
         }
       },
-      error: () => {
-        this.toast.error('Failed to update task.');
+      error: err => {
+        this.toast.error(getApiErrorMessage(err, 'Failed to update task.'));
         this.saving.set(false);
       },
     });

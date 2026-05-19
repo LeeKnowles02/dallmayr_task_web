@@ -48,16 +48,8 @@
   justify-content: center;
 }
 
-.search-active-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  background-color: var(--color-warning-bg);
-  color: var(--color-secondary-dark);
-  border-radius: var(--radius-full);
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid var(--color-secondary);
-  white-space: nowrap;
+.dashboard-search {
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
 }

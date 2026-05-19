@@ -12,6 +12,7 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [authGuard, adminGuard],
     children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard)

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
+import { getApiErrorMessage } from '../../core/api/api-error';
 import { TasksApiService } from '../../core/api/tasks-api.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { TaskItem, TaskStatus } from '../../shared/models/models';
@@ -90,7 +91,10 @@ export class History implements OnDestroy {
     const rows = this.tasks();
     if (!rows.length) return;
 
-    const headers = ['Task ID', 'Title', 'Technician', 'Customer', 'Location', 'Status', 'Completion Date'];
+    const headers = [
+      'Task ID', 'Title', 'Technician', 'Customer', 'Location', 'Status',
+      'Completed At', 'Cancelled At', 'Notes / Reason',
+    ];
     const lines = rows.map(t => [
       `#TK-${t.id}`,
       `"${t.title.replace(/"/g, '""')}"`,
@@ -98,7 +102,9 @@ export class History implements OnDestroy {
       t.customer?.name ?? '',
       t.customer?.location ?? '',
       t.status,
-      t.completedAt ?? t.updatedAt,
+      t.completedAt ?? '',
+      t.cancelledAt ?? '',
+      `"${(t.status === 'Cancelled' ? t.cancellationReason : t.completionNotes)?.replace(/"/g, '""') ?? ''}"`,
     ].join(','));
 
     const csv = [headers.join(','), ...lines].join('\n');
@@ -133,8 +139,8 @@ export class History implements OnDestroy {
             this.totalPages.set(res.totalPages);
             this.loading.set(false);
           },
-          error: () => {
-            this.toast.error('Failed to load history.');
+          error: err => {
+            this.toast.error(getApiErrorMessage(err, 'Failed to load history.'));
             this.loading.set(false);
           },
         });
@@ -154,8 +160,8 @@ export class History implements OnDestroy {
           this.tasks.set(merged.slice(start, start + PAGE_SIZE));
           this.loading.set(false);
         },
-        error: () => {
-          this.toast.error('Failed to load history.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to load history.'));
           this.loading.set(false);
         },
       });

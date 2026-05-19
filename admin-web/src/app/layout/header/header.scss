@@ -16,34 +16,6 @@
   z-index: 5;
 }
 
-.header-center {
-  flex: 1;
-  max-width: 420px;
-}
-
-.header-search {
-  width: 100%;
-  position: relative;
-}
-
-.search-clear {
-  position: absolute;
-  right: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  display: flex;
-  align-items: center;
-  padding: 2px;
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast);
-
-  &:hover { color: var(--color-text-primary); }
-}
-
 .header-right {
   display: flex;
   align-items: center;

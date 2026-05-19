@@ -221,6 +221,19 @@
             </div>
           </div>
 
+          @if (editForm.status === 'Completed') {
+            <div class="form-group">
+              <label class="form-label">Completion notes</label>
+              <textarea class="form-control" [(ngModel)]="editForm.completionNotes" rows="2" placeholder="Optional notes for completion..."></textarea>
+            </div>
+          }
+          @if (editForm.status === 'Cancelled') {
+            <div class="form-group">
+              <label class="form-label">Cancellation reason</label>
+              <textarea class="form-control" [(ngModel)]="editForm.cancellationReason" rows="2" placeholder="Why was this task cancelled?"></textarea>
+            </div>
+          }
+
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">Technician</label>

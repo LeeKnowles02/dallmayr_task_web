@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { getApiErrorMessage } from '../../core/api/api-error';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { Customer } from '../../shared/models/models';
 
@@ -36,9 +37,9 @@ export class Customers {
 
   private load(): void {
     this.loading.set(true);
-    this.api.getAll().subscribe({
+    this.api.getAll(1, 100).subscribe({
       next: res => { this.customers.set(res.data); this.total.set(res.total); this.loading.set(false); },
-      error: ()  => { this.toast.error('Failed to load customers.'); this.loading.set(false); },
+      error: err => { this.toast.error(getApiErrorMessage(err, 'Failed to load customers.')); this.loading.set(false); },
     });
   }
 
@@ -73,8 +74,8 @@ export class Customers {
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => {
-          this.toast.error('Failed to add customer.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to add customer.'));
           this.saving.set(false);
         },
       });
@@ -86,8 +87,8 @@ export class Customers {
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => {
-          this.toast.error('Failed to update customer.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to update customer.'));
           this.saving.set(false);
         },
       });
@@ -101,7 +102,7 @@ export class Customers {
         this.toast.success('Customer deleted.');
         this.showConfirm.set(false);
       },
-      error: () => this.toast.error('Failed to delete customer.'),
+      error: err => this.toast.error(getApiErrorMessage(err, 'Failed to delete customer.')),
     });
   }
 
