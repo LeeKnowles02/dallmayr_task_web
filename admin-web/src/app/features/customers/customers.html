@@ -152,12 +152,12 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Email</label>
-          <input class="form-control" type="email" [(ngModel)]="formData.email" placeholder="contact@company.com">
+          <label class="form-label">Email <span class="text-muted">(optional)</span></label>
+          <input class="form-control" type="email" [(ngModel)]="formData.email" placeholder="contact@company.com (optional)">
         </div>
         <div class="form-group">
-          <label class="form-label">Notes</label>
-          <textarea class="form-control" [(ngModel)]="formData.notes" rows="3" placeholder="Any additional notes..."></textarea>
+          <label class="form-label">Notes <span class="text-muted">(optional)</span></label>
+          <textarea class="form-control" [(ngModel)]="formData.notes" rows="3" placeholder="Optional — leave blank if not needed"></textarea>
         </div>
       </div>
 

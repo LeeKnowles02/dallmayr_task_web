@@ -63,11 +63,35 @@ export class Customers {
     this.openMenuId.set(null);
   }
 
+  private buildPayload(): Partial<Customer> {
+    const optional = (value?: string) => {
+      const trimmed = value?.trim();
+      return trimmed ? trimmed : undefined;
+    };
+
+    return {
+      name: this.formData.name?.trim(),
+      contactPerson: optional(this.formData.contactPerson),
+      contactNumber: optional(this.formData.contactNumber),
+      email: optional(this.formData.email),
+      location: optional(this.formData.location),
+      address: optional(this.formData.address),
+      notes: optional(this.formData.notes),
+    };
+  }
+
   saveCustomer(): void {
+    const payload = this.buildPayload();
+
+    if (!payload.name) {
+      this.toast.error('Customer name is required.');
+      return;
+    }
+
     this.saving.set(true);
 
     if (this.modalMode() === 'add') {
-      this.api.create(this.formData).subscribe({
+      this.api.create(payload).subscribe({
         next: customer => {
           this.customers.update(list => [customer, ...list]);
           this.toast.success('Customer added successfully.');
@@ -80,7 +104,7 @@ export class Customers {
         },
       });
     } else {
-      this.api.update(this.selectedId()!, this.formData).subscribe({
+      this.api.update(this.selectedId()!, payload).subscribe({
         next: updated => {
           this.customers.update(list => list.map(c => c.id === updated.id ? updated : c));
           this.toast.success('Customer updated successfully.');
