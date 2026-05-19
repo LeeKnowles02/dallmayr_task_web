@@ -10,8 +10,7 @@ import { TasksApiService } from '../../../core/api/tasks-api.service';
 import { CustomersApiService } from '../../../core/api/customers-api.service';
 import { TechniciansApiService } from '../../../core/api/technicians-api.service';
 import { ToastService } from '../../../shared/components/toast/toast.service';
-import { TaskItem, TaskHistory, TaskPhoto, TaskStatus, TaskType, TaskPriority, Customer, Technician } from '../../../shared/models/models';
-import { environment } from '../../../../environments/environment';
+import { TaskItem, TaskHistory, TaskStatus, TaskType, TaskPriority, Customer, Technician } from '../../../shared/models/models';
 
 @Component({
   selector: 'app-task-detail',
@@ -29,7 +28,6 @@ export class TaskDetail {
 
   readonly task      = signal<TaskItem | null>(null);
   readonly history   = signal<TaskHistory[]>([]);
-  readonly photos    = signal<TaskPhoto[]>([]);
   readonly loading   = signal(true);
   readonly saving    = signal(false);
   readonly isEditing = signal(false);
@@ -41,29 +39,33 @@ export class TaskDetail {
   readonly statuses:   TaskStatus[]   = ['Pending', 'Assigned', 'InProgress', 'Completed', 'Cancelled'];
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 
-  readonly uploadsBase = environment.uploadsBaseUrl;
-
   editForm: Partial<TaskItem> = {};
 
   constructor() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
 
+    if (!id || Number.isNaN(id)) {
+      this.loading.set(false);
+      return;
+    }
+
     forkJoin({
       task:        this.tasksApi.getById(id),
       history:     this.tasksApi.getHistory(id),
-      photos:      this.tasksApi.getPhotos(id),
       customers:   this.customersApi.getAll(1, 100),
       technicians: this.techsApi.getAll(1, 100),
     }).subscribe({
-      next: ({ task, history, photos, customers, technicians }) => {
+      next: ({ task, history, customers, technicians }) => {
         this.task.set(task);
-        this.history.set(history);
-        this.photos.set(photos);
+        this.history.set(history.data);
         this.customers.set(customers.data);
         this.technicians.set(technicians.data);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.toast.error('Failed to load task.');
+      },
     });
   }
 

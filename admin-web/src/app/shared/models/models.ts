@@ -49,6 +49,13 @@ export interface Technician {
   updatedAt: string;
 }
 
+export interface TaskActor {
+  id: number;
+  fullName: string;
+  role: UserRole;
+  email?: string;
+}
+
 export interface TaskItem {
   id: number;
   title: string;
@@ -65,31 +72,27 @@ export interface TaskItem {
   dueDate?: string;
   completionNotes?: string;
   completedAt?: string;
+  completedByUserId?: number;
+  completedBy?: TaskActor;
+  cancelledAt?: string;
+  cancelledByUserId?: number;
+  cancelledBy?: TaskActor;
+  cancellationReason?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface TaskHistory {
-  id: number;
-  taskItemId: number;
-  changedByUserId: number;
-  changedBy?: { id: number; fullName: string; role: string };
-  action: string;
-  oldStatus?: TaskStatus;
-  newStatus?: TaskStatus;
-  notes?: string;
-  createdAt: string;
-}
+export type TaskHistoryAction = 'TaskCreated' | 'StatusChanged';
 
-export interface TaskPhoto {
-  id: number;
+export interface TaskHistory {
+  id: string;
   taskItemId: number;
-  uploadedByUserId: number;
-  fileName: string;
-  filePath: string;
-  contentType: string;
-  photoUrl: string;
-  uploadedAt: string;
+  changedBy?: TaskActor | null;
+  action: TaskHistoryAction;
+  oldStatus?: TaskStatus | null;
+  newStatus?: TaskStatus | null;
+  notes?: string | null;
+  createdAt: string;
 }
 
 export interface DashboardSummary {

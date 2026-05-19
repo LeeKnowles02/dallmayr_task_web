@@ -97,12 +97,14 @@
                   <span class="text-muted text-sm">{{ entry.createdAt | date:'dd MMM, HH:mm' }}</span>
                 </div>
                 <p class="timeline-action">{{ entry.action | enumLabel }}</p>
-                @if (entry.oldStatus && entry.newStatus) {
+                @if (entry.newStatus) {
                   <div class="flex items-center gap-2 mt-1">
-                    <app-status-badge [value]="entry.oldStatus" />
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-                    </svg>
+                    @if (entry.oldStatus) {
+                      <app-status-badge [value]="entry.oldStatus" />
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+                      </svg>
+                    }
                     <app-status-badge [value]="entry.newStatus" />
                   </div>
                 }
@@ -118,29 +120,52 @@
         </div>
       </div>
 
-      <div class="card photo-card">
-        <div class="card-header">
-          <span class="card-title">Photos</span>
-          <span class="text-muted text-sm">{{ photos().length }} photo{{ photos().length !== 1 ? 's' : '' }}</span>
-        </div>
-        @if (photos().length > 0) {
-          <div class="photo-grid">
-            @for (photo of photos(); track photo.id) {
-              <a [href]="uploadsBase + '/' + photo.photoUrl" target="_blank" class="photo-thumb">
-                <img [src]="uploadsBase + '/' + photo.photoUrl" [alt]="photo.fileName" loading="lazy">
-              </a>
+      @if (task()!.status === 'Completed') {
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Completion</span>
+          </div>
+          <div class="detail-list">
+            <div class="detail-row">
+              <span class="detail-label">Completed</span>
+              <span class="detail-value">{{ task()!.completedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">By</span>
+              <span class="detail-value">{{ task()!.completedBy?.fullName ?? '—' }}</span>
+            </div>
+            @if (task()!.completionNotes) {
+              <div class="detail-row">
+                <span class="detail-label">Notes</span>
+                <span class="detail-value">{{ task()!.completionNotes }}</span>
+              </div>
             }
           </div>
-        } @else {
-          <div class="photo-placeholder">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25">
-              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
-              <polyline points="21 15 16 10 5 21"/>
-            </svg>
-            <p class="text-muted text-sm">No photos uploaded yet.</p>
+        </div>
+      }
+      @if (task()!.status === 'Cancelled') {
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Cancellation</span>
           </div>
-        }
-      </div>
+          <div class="detail-list">
+            <div class="detail-row">
+              <span class="detail-label">Cancelled</span>
+              <span class="detail-value">{{ task()!.cancelledAt | date:'dd MMM yyyy, HH:mm' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">By</span>
+              <span class="detail-value">{{ task()!.cancelledBy?.fullName ?? '—' }}</span>
+            </div>
+            @if (task()!.cancellationReason) {
+              <div class="detail-row">
+                <span class="detail-label">Reason</span>
+                <span class="detail-value">{{ task()!.cancellationReason }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
 
     </div>
   } @else {
