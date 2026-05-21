@@ -43,7 +43,6 @@ export class History implements OnDestroy {
   }
 
   constructor() {
-    // Debounce free-text search only
     this.searchInput$.pipe(
       debounceTime(500),
       distinctUntilChanged(),
@@ -54,7 +53,6 @@ export class History implements OnDestroy {
       this.fetchHistory();
     });
 
-    // Instant refetch for dropdown/date filters
     effect(() => {
       this.filterStatus();
       this.filterDateFrom();
@@ -155,7 +153,6 @@ export class History implements OnDestroy {
           const totalCount = completed.total + cancelled.total;
           this.total.set(totalCount);
           this.totalPages.set(Math.ceil(merged.length / PAGE_SIZE));
-          // Client-side page slice
           const start = (page - 1) * PAGE_SIZE;
           this.tasks.set(merged.slice(start, start + PAGE_SIZE));
           this.loading.set(false);
