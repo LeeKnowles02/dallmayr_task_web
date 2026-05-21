@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { getApiErrorMessage } from '../../core/api/api-error';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { Customer } from '../../shared/models/models';
 
@@ -19,6 +20,7 @@ export class Customers {
   private readonly toast = inject(ToastService);
 
   readonly customers   = signal<Customer[]>([]);
+  readonly total       = signal(0);
   readonly loading     = signal(true);
   readonly saving      = signal(false);
   readonly showModal   = signal(false);
@@ -35,9 +37,9 @@ export class Customers {
 
   private load(): void {
     this.loading.set(true);
-    this.api.getAll().subscribe({
-      next: res => { this.customers.set(res.data); this.loading.set(false); },
-      error: ()  => { this.toast.error('Failed to load customers.'); this.loading.set(false); },
+    this.api.getAll(1, 100).subscribe({
+      next: res => { this.customers.set(res.data); this.total.set(res.total); this.loading.set(false); },
+      error: err => { this.toast.error(getApiErrorMessage(err, 'Failed to load customers.')); this.loading.set(false); },
     });
   }
 
@@ -61,32 +63,56 @@ export class Customers {
     this.openMenuId.set(null);
   }
 
+  private buildPayload(): Partial<Customer> {
+    const optional = (value?: string) => {
+      const trimmed = value?.trim();
+      return trimmed ? trimmed : undefined;
+    };
+
+    return {
+      name: this.formData.name?.trim(),
+      contactPerson: optional(this.formData.contactPerson),
+      contactNumber: optional(this.formData.contactNumber),
+      email: optional(this.formData.email),
+      location: optional(this.formData.location),
+      address: optional(this.formData.address),
+      notes: optional(this.formData.notes),
+    };
+  }
+
   saveCustomer(): void {
+    const payload = this.buildPayload();
+
+    if (!payload.name) {
+      this.toast.error('Customer name is required.');
+      return;
+    }
+
     this.saving.set(true);
 
     if (this.modalMode() === 'add') {
-      this.api.create(this.formData).subscribe({
+      this.api.create(payload).subscribe({
         next: customer => {
           this.customers.update(list => [customer, ...list]);
           this.toast.success('Customer added successfully.');
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => {
-          this.toast.error('Failed to add customer.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to add customer.'));
           this.saving.set(false);
         },
       });
     } else {
-      this.api.update(this.selectedId()!, this.formData).subscribe({
+      this.api.update(this.selectedId()!, payload).subscribe({
         next: updated => {
           this.customers.update(list => list.map(c => c.id === updated.id ? updated : c));
           this.toast.success('Customer updated successfully.');
           this.showModal.set(false);
           this.saving.set(false);
         },
-        error: () => {
-          this.toast.error('Failed to update customer.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to update customer.'));
           this.saving.set(false);
         },
       });
@@ -100,11 +126,17 @@ export class Customers {
         this.toast.success('Customer deleted.');
         this.showConfirm.set(false);
       },
-      error: () => this.toast.error('Failed to delete customer.'),
+      error: err => this.toast.error(getApiErrorMessage(err, 'Failed to delete customer.')),
     });
   }
 
-  toggleMenu(id: number): void {
+  toggleMenu(id: number, event: MouseEvent): void {
+    event.stopPropagation();
     this.openMenuId.update(current => current === id ? null : id);
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.openMenuId.set(null);
   }
 }

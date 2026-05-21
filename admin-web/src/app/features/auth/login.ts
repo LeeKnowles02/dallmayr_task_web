@@ -34,10 +34,26 @@ export class Login {
     this.errorMessage.set('');
 
     this.auth.login({ email: this.email, password: this.password }).subscribe({
-      next: () => {
+      next: (res) => {
+        if (res.role !== 'Admin') {
+          this.auth.clearSession();
+          this.isLoading.set(false);
+          this.errorMessage.set(
+            'This portal is for administrators only. Technicians should use the mobile app.',
+          );
+          return;
+        }
+
         this.auth.loadCurrentUser().subscribe({
-          next: () => this.router.navigate(['/dashboard']),
-          error: () => this.router.navigate(['/dashboard']),
+          next: () => {
+            this.isLoading.set(false);
+            this.router.navigate(['/dashboard']);
+          },
+          error: () => {
+            this.auth.clearSession();
+            this.isLoading.set(false);
+            this.errorMessage.set('Could not load your profile. Please try again.');
+          },
         });
       },
       error: (err) => {

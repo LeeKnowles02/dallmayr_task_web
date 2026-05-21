@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialog } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { ToastService } from '../../shared/components/toast/toast.service';
+import { getApiErrorMessage } from '../../core/api/api-error';
 import { MachinesApiService } from '../../core/api/machines-api.service';
 import { CustomersApiService } from '../../core/api/customers-api.service';
 import { Machine, Customer } from '../../shared/models/models';
@@ -40,7 +41,7 @@ export class Machines {
     this.loadAll();
     this.customersApi.getAll(1, 100).subscribe({
       next: res => this.customers.set(res.data),
-      error: () => this.toast.error('Failed to load customer list.'),
+      error: err => this.toast.error(getApiErrorMessage(err, 'Failed to load customer list.')),
     });
   }
 
@@ -55,8 +56,8 @@ export class Machines {
         this.machines.set(res.data);
         this.loading.set(false);
       },
-      error: () => {
-        this.toast.error('Failed to load machines.');
+      error: err => {
+        this.toast.error(getApiErrorMessage(err, 'Failed to load machines.'));
         this.loading.set(false);
       },
     });
@@ -107,8 +108,8 @@ export class Machines {
           this.showModal.set(false);
           this.loadAll();
         },
-        error: () => {
-          this.toast.error('Failed to add machine.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to add machine.'));
           this.saving.set(false);
         },
         complete: () => this.saving.set(false),
@@ -120,8 +121,8 @@ export class Machines {
           this.showModal.set(false);
           this.loadAll();
         },
-        error: () => {
-          this.toast.error('Failed to update machine.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to update machine.'));
           this.saving.set(false);
         },
         complete: () => this.saving.set(false),
@@ -136,14 +137,20 @@ export class Machines {
         this.showConfirm.set(false);
         this.loadAll();
       },
-      error: () => {
-        this.toast.error('Failed to delete machine.');
+      error: err => {
+        this.toast.error(getApiErrorMessage(err, 'Failed to delete machine.'));
         this.showConfirm.set(false);
       },
     });
   }
 
-  toggleMenu(id: number): void {
+  toggleMenu(id: number, event: MouseEvent): void {
+    event.stopPropagation();
     this.openMenuId.update(current => current === id ? null : id);
+  }
+
+  @HostListener('document:click')
+  closeMenu(): void {
+    this.openMenuId.set(null);
   }
 }

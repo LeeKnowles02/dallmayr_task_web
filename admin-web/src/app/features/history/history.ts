@@ -1,10 +1,11 @@
-import { Component, inject, signal, effect } from '@angular/core';
+import { Component, inject, signal, effect, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { Avatar } from '../../shared/components/avatar/avatar';
 import { StatusBadge } from '../../shared/components/status-badge/status-badge';
+import { getApiErrorMessage } from '../../core/api/api-error';
 import { TasksApiService } from '../../core/api/tasks-api.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { TaskItem, TaskStatus } from '../../shared/models/models';
@@ -17,7 +18,7 @@ const PAGE_SIZE = 20;
   templateUrl: './history.html',
   styleUrl: './history.scss',
 })
-export class History {
+export class History implements OnDestroy {
   private readonly tasksApi = inject(TasksApiService);
   private readonly toast    = inject(ToastService);
 
@@ -34,20 +35,40 @@ export class History {
 
   readonly statuses: TaskStatus[] = ['Completed', 'Cancelled'];
 
+  private readonly searchInput$ = new Subject<string>();
+  private readonly destroy$     = new Subject<void>();
+
   get pageNumbers(): number[] {
     return Array.from({ length: this.totalPages() }, (_, i) => i + 1);
   }
 
   constructor() {
+    this.searchInput$.pipe(
+      debounceTime(500),
+      distinctUntilChanged(),
+      takeUntil(this.destroy$),
+    ).subscribe(value => {
+      this.searchText.set(value);
+      this.currentPage.set(1);
+      this.fetchHistory();
+    });
+
     effect(() => {
-      // Any filter change resets to page 1
-      this.searchText();
       this.filterStatus();
       this.filterDateFrom();
       this.filterDateTo();
       this.currentPage.set(1);
       this.fetchHistory();
     });
+  }
+
+  onSearchInput(value: string): void {
+    this.searchInput$.next(value);
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   goToPage(page: number): void {
@@ -57,6 +78,7 @@ export class History {
   }
 
   resetFilters(): void {
+    this.searchInput$.next('');
     this.searchText.set('');
     this.filterStatus.set('');
     this.filterDateFrom.set('');
@@ -67,7 +89,10 @@ export class History {
     const rows = this.tasks();
     if (!rows.length) return;
 
-    const headers = ['Task ID', 'Title', 'Technician', 'Customer', 'Location', 'Status', 'Completion Date'];
+    const headers = [
+      'Task ID', 'Title', 'Technician', 'Customer', 'Location', 'Status',
+      'Completed At', 'Cancelled At', 'Notes / Reason',
+    ];
     const lines = rows.map(t => [
       `#TK-${t.id}`,
       `"${t.title.replace(/"/g, '""')}"`,
@@ -75,7 +100,9 @@ export class History {
       t.customer?.name ?? '',
       t.customer?.location ?? '',
       t.status,
-      t.completedAt ?? t.updatedAt,
+      t.completedAt ?? '',
+      t.cancelledAt ?? '',
+      `"${(t.status === 'Cancelled' ? t.cancellationReason : t.completionNotes)?.replace(/"/g, '""') ?? ''}"`,
     ].join(','));
 
     const csv = [headers.join(','), ...lines].join('\n');
@@ -110,8 +137,8 @@ export class History {
             this.totalPages.set(res.totalPages);
             this.loading.set(false);
           },
-          error: () => {
-            this.toast.error('Failed to load history.');
+          error: err => {
+            this.toast.error(getApiErrorMessage(err, 'Failed to load history.'));
             this.loading.set(false);
           },
         });
@@ -126,13 +153,12 @@ export class History {
           const totalCount = completed.total + cancelled.total;
           this.total.set(totalCount);
           this.totalPages.set(Math.ceil(merged.length / PAGE_SIZE));
-          // Client-side page slice
           const start = (page - 1) * PAGE_SIZE;
           this.tasks.set(merged.slice(start, start + PAGE_SIZE));
           this.loading.set(false);
         },
-        error: () => {
-          this.toast.error('Failed to load history.');
+        error: err => {
+          this.toast.error(getApiErrorMessage(err, 'Failed to load history.'));
           this.loading.set(false);
         },
       });
